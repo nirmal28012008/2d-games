@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from "./config.js";
+import { createCamera, updateCamera } from "./camera.js";
 import { createBackground, render, update } from "./game.js";
 import { createInitialState } from "./state.js";
 
@@ -15,7 +16,13 @@ if (!context) {
 }
 
 const gameState = createInitialState(GAME_CONFIG);
-const background = createBackground(GAME_CONFIG);
+const camera = createCamera(
+  GAME_CONFIG.camera,
+  "frozenPassage",
+  GAME_CONFIG.canvasWidth,
+  GAME_CONFIG.canvasHeight,
+);
+const scene = createBackground(GAME_CONFIG);
 let pixelRatio = 0;
 
 function resizeCanvas() {
@@ -41,7 +48,8 @@ function gameLoop(timestamp) {
   previousTimestamp = timestamp;
 
   update(gameState, deltaTime, GAME_CONFIG);
-  render(context, gameState, GAME_CONFIG, background);
+  updateCamera(camera, deltaTime);
+  render(context, gameState, GAME_CONFIG, scene, camera);
   window.requestAnimationFrame(gameLoop);
 }
 

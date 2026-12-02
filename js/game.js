@@ -1,3 +1,5 @@
+import { applyCameraTransform } from "./camera.js";
+
 function polygon(context, points, fillStyle) {
   context.beginPath();
   context.moveTo(points[0][0], points[0][1]);
@@ -348,22 +350,31 @@ function drawBackground(context, config) {
   }
 
   drawMountains(context, width, height);
-  drawGlaciers(context, width, height);
-  drawWater(context, width, height);
 }
 
 export function createBackground(config) {
   const background = document.createElement("canvas");
   background.width = config.canvasWidth;
   background.height = config.canvasHeight;
-  const context = background.getContext("2d");
+  const backgroundContext = background.getContext("2d");
 
-  if (!context) {
+  if (!backgroundContext) {
     throw new Error("The browser could not create the background canvas context.");
   }
 
-  drawBackground(context, config);
-  return background;
+  const world = document.createElement("canvas");
+  world.width = config.canvasWidth;
+  world.height = config.canvasHeight;
+  const worldContext = world.getContext("2d");
+
+  if (!worldContext) {
+    throw new Error("The browser could not create the world canvas context.");
+  }
+
+  drawBackground(backgroundContext, config);
+  drawGlaciers(worldContext, config.canvasWidth, config.canvasHeight);
+  drawWater(worldContext, config.canvasWidth, config.canvasHeight);
+  return { background, world };
 }
 
 export function update(state, deltaTime, config) {
@@ -394,17 +405,22 @@ export function update(state, deltaTime, config) {
   }
 }
 
-export function render(context, state, config, background) {
+export function render(context, state, config, scene, camera) {
   const { canvasWidth: width, canvasHeight: height } = config;
   context.clearRect(0, 0, width, height);
-  context.drawImage(background, 0, 0, width, height);
+  context.drawImage(scene.background, 0, 0, width, height);
+
+  context.save();
+  applyCameraTransform(context, camera);
+  context.drawImage(scene.world, 0, 0, width, height);
   drawWaterHighlights(context, width, height, state.environmentTime, config.waterHighlightSpeed);
   drawAtmosphere(context, width, height, state.environmentTime, config.fogDriftSpeed);
-
   for (const floe of state.floatingIce) {
     drawFloatingIce(context, floe, state.environmentTime);
   }
+  context.restore();
 
+  // Snow stays screen-relative; future HUD rendering can follow this layer.
   context.fillStyle = "rgba(224, 245, 243, 0.72)";
   context.beginPath();
   for (const particle of state.snowParticles) {
