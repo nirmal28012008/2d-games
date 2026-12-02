@@ -6,5 +6,8 @@ export const GAME_CONFIG = Object.freeze({
   snowParticleCount: 34,
   snowFallSpeed: 28,
   snowDriftSpeed: 8,
+  waterHighlightSpeed: 0.8,
+  fogDriftSpeed: 13,
+  floatingIceSpeed: 5,
   title: "Fjordbound",
 });
