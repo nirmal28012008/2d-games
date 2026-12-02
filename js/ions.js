@@ -235,6 +235,14 @@ export function createIon(x, y, charge, config) {
     collisionType: "",
     collisionPointX: x,
     collisionPointY: y,
+    pressureHistory: {
+      forceMagnitude: 0,
+      velocityX: 0,
+      velocityY: 0,
+      hasSample: false,
+    },
+    pressureTurnInstability: 0,
+    pressureInsideTube: false,
   };
 }
 

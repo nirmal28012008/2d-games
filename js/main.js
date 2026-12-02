@@ -1,6 +1,10 @@
 import { GAME_CONFIG } from "./config.js";
 import { createCamera, updateCamera } from "./camera.js";
 import { updateCollisions } from "./collision.js";
+import {
+  resolveCentralPressureSettings,
+  updateCentralPressure,
+} from "./central-pressure.js";
 import { createBackground, render, update } from "./game.js";
 import {
   activatePole,
@@ -62,6 +66,7 @@ const energyTube = createEnergyTube(
   GAME_CONFIG.canvasHeight,
 );
 const focusingSettings = resolveIonFocusingSettings(GAME_CONFIG, currentLevel);
+const pressureSettings = resolveCentralPressureSettings(GAME_CONFIG, currentLevel);
 const camera = createCamera(
   GAME_CONFIG.camera,
   currentLevel,
@@ -101,6 +106,11 @@ function handleKeyDown(event) {
 
   if (event.code === "KeyC") {
     gameState.collisionDebugMode = !gameState.collisionDebugMode;
+    return;
+  }
+
+  if (event.code === "KeyP") {
+    gameState.pressureDebugMode = !gameState.pressureDebugMode;
     return;
   }
 
@@ -178,6 +188,13 @@ function gameLoop(timestamp) {
   updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
   updateIonTubeDetection(gameState.ions, energyTube);
+  updateCentralPressure(
+    gameState,
+    energyTube,
+    deltaTime,
+    pressureSettings,
+    ionSpawnSettings.maximumMagneticForce,
+  );
   updateFieldHud(fieldHud, gameState.player.poles);
   updateFocusingHud(focusingHud, gameState.ions);
   updateCamera(camera, deltaTime);

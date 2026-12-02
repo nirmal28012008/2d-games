@@ -2,6 +2,7 @@ import { applyCameraTransform } from "./camera.js";
 import { drawIon } from "./ion-renderer.js";
 import { drawMagneticDebug } from "./magnetic-debug-renderer.js";
 import { drawCollisionDebug } from "./collision-debug-renderer.js";
+import { drawPressureDebug } from "./pressure-debug-renderer.js";
 import { drawEnergyTube } from "./energy-tube.js";
 import { drawRig } from "./player.js";
 
@@ -465,4 +466,7 @@ export function render(
     context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
   }
   context.fill();
+  if (state.pressureDebugMode) {
+    drawPressureDebug(context, state, config);
+  }
 }

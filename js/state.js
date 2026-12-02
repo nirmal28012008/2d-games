@@ -48,18 +48,36 @@ export function createInitialState(config = GAME_CONFIG, level = "frozenPassage"
     snowDriftSpeed = 8,
     floatingIceSpeed = 5,
   } = config;
+  const pressurePreset = config.centralPressure
+    ? config.centralPressure.levels[level]
+    : null;
 
   return {
     gameStarted: false,
     gameOver: false,
     gameWon: false,
     score: 0,
-    pressure: 0,
-    maxPressure: 100,
+    pressure: pressurePreset ? pressurePreset.basePressure : 0,
+    maxPressure: pressurePreset ? pressurePreset.maximumPressure : 100,
     timeRemaining: 180,
     ions: [],
     magneticDebugMode: false,
     collisionDebugMode: false,
+    pressureDebugMode: false,
+    pressureBreakdown: {
+      unfocusedCount: 0,
+      lostCount: 0,
+      focusedCount: 0,
+      unfocusedIons: 0,
+      lostIons: 0,
+      magneticInstability: 0,
+      magneticInstabilityIndex: 0,
+      tubeCongestion: 0,
+      congestionIndex: 0,
+      focusingRecovery: 0,
+      stableFieldRecovery: 0,
+      recovery: 0,
+    },
     ionSpawner: {
       elapsed: 0,
       chargeAccumulator: 0,

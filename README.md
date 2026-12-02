@@ -1,12 +1,12 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, and a configurable winding energy tube. Magnetic fields can help focus ions into and along the tube. Pressure mechanics, iceberg mechanics, and level progression are intentionally not implemented yet.
+Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable winding energy tube, and central pressure simulation. Magnetic fields can help focus ions into and along the tube. Pressure gauge and failure mechanics, iceberg spawning, and level progression are intentionally not implemented yet.
 
 ## Project files
 
 - `index.html` provides the page shell, title, accessible canvas, and module entry point.
 - `style.css` styles the responsive game frame and dark fjord-inspired page.
-- `js/config.js` contains canvas, frame timing, environment, player, magnetic-field, ion-spawning, movement, path, trail, and magnetic-interaction settings for each planned level.
+- `js/config.js` contains canvas, frame timing, environment, player, magnetic-field, ion-spawning, movement, path, trail, magnetic-interaction, and central-pressure settings for each planned level.
 - `js/camera.js` provides reusable camera creation, movement, zoom, bounds, smoothing, reset, and transform helpers.
 - `js/magnetic-fields.js` stores the four independent poles and provides activation, polarity, strength, and field-update functions.
 - `js/magnetic-field-renderer.js` draws the active pole fields and animated field lines separately from field-state calculations.
@@ -15,6 +15,8 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/energy-tube.js` builds each level's curved tube path, detects ion position relative to the tube, and renders its walls, energy line, and entrance/exit markers.
 - `js/collision.js` provides reusable circle, rectangle, segment, tube-wall, world-boundary, and fjord-channel collision queries and stable responses; it also resolves ion pairs and explicitly configured solid obstacles.
 - `js/collision-debug-renderer.js` draws ion and rig hitboxes, tube collision boundaries, and recent contact points when collision debugging is enabled.
+- `js/central-pressure.js` calculates pressure-rate contributions from unfocused and lost ions, magnetic instability, tube congestion, and focusing recovery.
+- `js/pressure-debug-renderer.js` displays the pressure-source breakdown and current pressure in screen space while pressure debugging is enabled.
 - `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
 - `js/focusing-hud.js` displays active, approaching, focused, and lost ion counts with the current focusing success percentage.
 - `js/ions.js` creates, spawns, moves, caps, and animates ions along a smooth, bounded path in the shared `state.ions` array, integrating magnetic and tube-guidance acceleration.
@@ -23,7 +25,7 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, and floating ice.
 - `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, and active magnetic fields, plus animated water, fog, floating ice, and snow.
-- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas, level camera and tube, updates focusing and HUD state, and runs the animation loop.
+- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas, level camera and tube, updates focusing, pressure and HUD state, and runs the animation loop.
 
 ## Run locally
 
@@ -46,4 +48,6 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 13. Observe ions touching each other and the tube: pairs should separate gently, focused ions stay within the tube, and ions without a valid approach remain outside the tube wall. Floating ice and snow are decorative and do not collide.
 14. Move the rig against the fjord edges and confirm it stays inside the water route. Future solid obstacles can opt in through an iceberg `collisionShape` such as `{ type: "circle", x, y, radius }` or `{ type: "rectangle", x, y, width, height }`; no iceberg is spawned in this phase.
 15. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
-16. Open the browser developer tools Console and confirm there are no errors. Scoring, pressure, iceberg spawning, and level-progression mechanics are not implemented yet.
+16. Press `P` to toggle pressure diagnostics. The panel reports source/recovery rates and current pressure; pressure is clamped between zero and the configured maximum.
+17. Check that unfocused/lost ions and unstable or congested tube traffic raise pressure gradually, while focused ions and stable conditions let it recover. The pressure calculation has presets for all five planned levels.
+18. Open the browser developer tools Console and confirm there are no errors. A pressure gauge, critical redline warning, failure state, iceberg spawning, and level-progression mechanics are not implemented yet.
