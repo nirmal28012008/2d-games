@@ -334,6 +334,7 @@ const CAMPAIGN_LEVELS = Object.freeze({
     id: "frozenPassage",
     name: "Frozen Passage",
     difficulty: "Beginner",
+    description: "Learn the four-pole array on a forgiving, open route.",
     environment: createEnvironmentPreset({
       skyTop: "#081c31",
       skyMiddle: "#17394f",
@@ -355,6 +356,7 @@ const CAMPAIGN_LEVELS = Object.freeze({
     id: "shiftingCurrents",
     name: "Shifting Currents",
     difficulty: "Easy–Medium",
+    description: "Steer through shifting currents and a longer channel.",
     environment: createEnvironmentPreset({
       skyTop: "#0a1a31",
       skyMiddle: "#1d3b57",
@@ -376,6 +378,7 @@ const CAMPAIGN_LEVELS = Object.freeze({
     id: "calvingFrontier",
     name: "Calving Frontier",
     difficulty: "Medium",
+    description: "Manage calving floes while keeping the route usable.",
     environment: createEnvironmentPreset({
       skyTop: "#10192f",
       skyMiddle: "#27364f",
@@ -397,6 +400,7 @@ const CAMPAIGN_LEVELS = Object.freeze({
     id: "pressureAbyss",
     name: "Pressure Abyss",
     difficulty: "Hard",
+    description: "Survive high pressure, narrow passages, and frequent ice.",
     environment: createEnvironmentPreset({
       skyTop: "#061426",
       skyMiddle: "#122c46",
@@ -418,6 +422,7 @@ const CAMPAIGN_LEVELS = Object.freeze({
     id: "theLastIce",
     name: "The Last Ice",
     difficulty: "Expert",
+    description: "Master every system in the fjord's final passage.",
     environment: createEnvironmentPreset({
       skyTop: "#041322",
       skyMiddle: "#15334a",

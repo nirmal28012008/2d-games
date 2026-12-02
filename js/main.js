@@ -47,6 +47,7 @@ import {
   updateMissionProgress,
 } from "./missions.js";
 import { createMissionHud, updateMissionHud } from "./mission-hud.js";
+import { createMenu } from "./menu.js";
 import {
   resolveIcebergSettings,
   spawnIceberg,
@@ -102,7 +103,15 @@ if (!context) {
   throw new Error("The browser could not create a 2D canvas context.");
 }
 
+const frontEnd = document.querySelector("#front-end");
+const gameShell = document.querySelector("#game-shell");
+if (!frontEnd || !gameShell) {
+  throw new Error("The main menu and gameplay shells are required.");
+}
+
 const campaign = createCampaignManager(GAME_CONFIG);
+let screenMode = "menu";
+const menu = createMenu(frontEnd, campaign, startLevelFromMenu);
 
 function createLevelRuntime(level) {
   const gameState = createInitialState(GAME_CONFIG, level);
@@ -175,6 +184,8 @@ if (!failureEyebrow || !failureTitle || !failureMessage) {
 }
 const failureRestartButton = failureOverlay.querySelector("[data-failure-restart]");
 const failureLevelsButton = failureOverlay.querySelector("[data-failure-levels]");
+const failureMenuButton = failureOverlay.querySelector("[data-failure-menu]");
+const gameMenuButton = document.querySelector("[data-open-main-menu]");
 const campaignOverlay = document.querySelector("#campaign-overlay");
 const campaignOverlayEyebrow = campaignOverlay
   ? campaignOverlay.querySelector("[data-campaign-overlay-eyebrow]")
@@ -194,6 +205,9 @@ const campaignReplayButton = campaignOverlay
 const campaignChooseLevelButton = campaignOverlay
   ? campaignOverlay.querySelector("[data-campaign-choose-level]")
   : null;
+const campaignMenuButton = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-menu]")
+  : null;
 const transitionOverlay = document.querySelector("#level-transition");
 const transitionLevel = transitionOverlay
   ? transitionOverlay.querySelector("[data-transition-level]")
@@ -201,6 +215,8 @@ const transitionLevel = transitionOverlay
 if (
   !failureRestartButton
   || !failureLevelsButton
+  || !failureMenuButton
+  || !gameMenuButton
   || !campaignOverlay
   || !campaignOverlayEyebrow
   || !campaignOverlayTitle
@@ -208,6 +224,7 @@ if (
   || !campaignContinueButton
   || !campaignReplayButton
   || !campaignChooseLevelButton
+  || !campaignMenuButton
   || !transitionOverlay
   || !transitionLevel
 ) {
@@ -225,6 +242,10 @@ const levelTransition = {
 let pixelRatio = 0;
 
 function handleKeyDown(event) {
+  if (screenMode !== "gameplay") {
+    return;
+  }
+
   if (event.code === "Escape" && !event.repeat) {
     event.preventDefault();
     if (!campaignHud.levelList.hidden) {
@@ -232,7 +253,11 @@ function handleKeyDown(event) {
       handleCampaignLevelListToggle(false);
       return;
     }
-    if (gameState.gameOver || gameState.gameWon || levelTransition.active) {
+    if (gameState.gameOver || gameState.gameWon) {
+      returnToMainMenu();
+      return;
+    }
+    if (levelTransition.active) {
       return;
     }
     if (gameState.gamePaused) {
@@ -361,6 +386,51 @@ function loadCampaignLevel(levelId) {
   clearPressedKeys();
   updateInitialHud();
   campaignHud.toggle.focus();
+  return true;
+}
+
+function startLevelFromMenu(levelId) {
+  if (
+    screenMode === "starting"
+    || screenMode === "gameplay"
+    || !campaign.isLevelUnlocked(levelId)
+  ) {
+    return false;
+  }
+
+  screenMode = "starting";
+  frontEnd.hidden = true;
+  gameShell.hidden = false;
+  document.body.dataset.appScreen = "gameplay";
+  if (!loadCampaignLevel(levelId)) {
+    gameShell.hidden = true;
+    frontEnd.hidden = false;
+    document.body.dataset.appScreen = "menu";
+    screenMode = "menu";
+    return false;
+  }
+  screenMode = "gameplay";
+  return true;
+}
+
+function returnToMainMenu() {
+  if (screenMode !== "gameplay" || levelTransition.active) {
+    return false;
+  }
+
+  clearPressedKeys();
+  if (!campaignHud.levelList.hidden) {
+    setCampaignLevelListOpen(campaignHud, false);
+    campaignMenuOwnsPause = false;
+  }
+  if (!gameState.gameOver && !gameState.gameWon && !gameState.gamePaused) {
+    pauseGameTimer(gameState);
+  }
+  screenMode = "menu";
+  gameShell.hidden = true;
+  frontEnd.hidden = false;
+  document.body.dataset.appScreen = "menu";
+  menu.showHome();
   return true;
 }
 
@@ -519,6 +589,8 @@ failureLevelsButton.addEventListener("click", () => {
   failureOverlayDismissed = true;
   openCampaignLevelList();
 });
+failureMenuButton.addEventListener("click", returnToMainMenu);
+gameMenuButton.addEventListener("click", returnToMainMenu);
 campaignContinueButton.addEventListener("click", () => {
   const nextLevelId = campaign.getContinueLevelId();
   if (nextLevelId) {
@@ -527,6 +599,7 @@ campaignContinueButton.addEventListener("click", () => {
 });
 campaignReplayButton.addEventListener("click", handleRestartLevel);
 campaignChooseLevelButton.addEventListener("click", openCampaignLevelList);
+campaignMenuButton.addEventListener("click", returnToMainMenu);
 
 function resizeCanvas() {
   const nextPixelRatio = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.maxDevicePixelRatio);
@@ -551,92 +624,95 @@ function gameLoop(timestamp) {
   const deltaTime = Math.min(elapsedTime, GAME_CONFIG.maxDeltaTime);
   previousTimestamp = timestamp;
 
-  if (levelTransition.active) {
-    updateLevelTransition(elapsedTime);
-  } else if (gameState.gameOver) {
-    updatePressureFailure(gameState, deltaTime, pressureFailureSettings);
-  } else if (!gameState.gameWon && !gameState.gamePaused) {
-    startGameTimer(gameState);
-    const timerUpdate = updateGameTimer(gameState, elapsedTime);
-    if (timerUpdate.expired) {
-      clearPressedKeys();
-    } else {
-      update(gameState, deltaTime, GAME_CONFIG);
-      updateIcebergs(gameState, deltaTime, icebergSettings);
-      detectRouteObstruction(gameState.icebergs, energyTube);
-      updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
-      updatePoleFields(
-        gameState.player.poles,
-        deltaTime,
-        GAME_CONFIG.magneticFields,
-      );
-      calculateMagneticForces(
-        gameState.ions,
-        gameState.player,
-        ionSpawnSettings,
-      );
-      updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
-      updateIonMovement(
-        gameState.ions,
-        deltaTime,
-        ionSpawnSettings,
-        focusingSettings,
-        energyTube,
-        routeObstructionSettings,
-      );
-      updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
-      updateIcebergCollisions(gameState, icebergSettings);
-      updateIcebergImpactParticles(
-        gameState,
-        deltaTime,
-        routeObstructionSettings,
-      );
-      updateRouteStatus(gameState, energyTube);
-      updateIonTubeDetection(gameState.ions, energyTube);
-      updateCentralPressure(
-        gameState,
-        energyTube,
-        deltaTime,
-        pressureSettings,
-        ionSpawnSettings.maximumMagneticForce,
-      );
-      updateFieldHud(fieldHud, gameState.player.poles);
-      updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
-      updateRouteHud(routeHud, gameState.routeStatus);
-      updateCamera(camera, deltaTime);
-
-      if (updatePressureFailure(gameState, deltaTime, pressureFailureSettings)) {
+  if (screenMode === "gameplay") {
+    if (levelTransition.active) {
+      updateLevelTransition(elapsedTime);
+    } else if (gameState.gameOver) {
+      updatePressureFailure(gameState, deltaTime, pressureFailureSettings);
+    } else if (!gameState.gameWon && !gameState.gamePaused) {
+      startGameTimer(gameState);
+      const timerUpdate = updateGameTimer(gameState, elapsedTime);
+      if (timerUpdate.expired) {
         clearPressedKeys();
-      }
-      updateMissionProgress(gameState, energyTube);
-      // Record tube exits before visual cleanup removes completed ions.
-      updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
-      if (!gameState.gameOver && !gameState.gameWon) {
-        updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
+      } else {
+        update(gameState, deltaTime, GAME_CONFIG);
+        updateIcebergs(gameState, deltaTime, icebergSettings);
+        detectRouteObstruction(gameState.icebergs, energyTube);
+        updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
+        updatePoleFields(
+          gameState.player.poles,
+          deltaTime,
+          GAME_CONFIG.magneticFields,
+        );
+        calculateMagneticForces(
+          gameState.ions,
+          gameState.player,
+          ionSpawnSettings,
+        );
+        updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
+        updateIonMovement(
+          gameState.ions,
+          deltaTime,
+          ionSpawnSettings,
+          focusingSettings,
+          energyTube,
+          routeObstructionSettings,
+        );
+        updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
+        updateIcebergCollisions(gameState, icebergSettings);
+        updateIcebergImpactParticles(
+          gameState,
+          deltaTime,
+          routeObstructionSettings,
+        );
+        updateRouteStatus(gameState, energyTube);
+        updateIonTubeDetection(gameState.ions, energyTube);
+        updateCentralPressure(
+          gameState,
+          energyTube,
+          deltaTime,
+          pressureSettings,
+          ionSpawnSettings.maximumMagneticForce,
+        );
+        updateFieldHud(fieldHud, gameState.player.poles);
+        updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
+        updateRouteHud(routeHud, gameState.routeStatus);
+        updateCamera(camera, deltaTime);
+
+        if (updatePressureFailure(gameState, deltaTime, pressureFailureSettings)) {
+          clearPressedKeys();
+        }
+        updateMissionProgress(gameState, energyTube);
+        // Record tube exits before visual cleanup removes completed ions.
+        updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
+        if (!gameState.gameOver && !gameState.gameWon) {
+          updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
+        }
       }
     }
-  }
 
-  if (gameState.gameWon && !campaignCompletionHandled) {
-    const result = campaign.completeCurrentLevel(currentLevel);
-    campaignCompletionHandled = true;
-    showCampaignCompletion(result);
-  }
+    if (gameState.gameWon && !campaignCompletionHandled) {
+      const result = campaign.completeCurrentLevel(currentLevel);
+      campaignCompletionHandled = true;
+      showCampaignCompletion(result);
+    }
 
-  updatePressureHud(pressureHud, gameState, pressureFailureSettings);
-  updateFailureOverlay();
-  updateMissionHud(missionHud, gameState);
-  updateCampaignHud(campaignHud, campaign);
-  render(
-    context,
-    gameState,
-    GAME_CONFIG,
-    scene,
-    camera,
-    ionSpawnSettings,
-    energyTube,
-    pressureFailureSettings,
-  );
+    updatePressureHud(pressureHud, gameState, pressureFailureSettings);
+    updateFailureOverlay();
+    updateMissionHud(missionHud, gameState);
+    updateCampaignHud(campaignHud, campaign);
+    render(
+      context,
+      gameState,
+      GAME_CONFIG,
+      scene,
+      camera,
+      ionSpawnSettings,
+      energyTube,
+      pressureFailureSettings,
+      menu.getSettings(),
+    );
+  }
   window.requestAnimationFrame(gameLoop);
 }
 

@@ -14,6 +14,10 @@ import { drawRig } from "./player.js";
 const REDUCED_MOTION = typeof window !== "undefined"
   && typeof window.matchMedia === "function"
   && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DEFAULT_VISUAL_SETTINGS = Object.freeze({
+  particleEffects: true,
+  screenShake: true,
+});
 
 function polygon(context, points, fillStyle) {
   context.beginPath();
@@ -436,6 +440,7 @@ export function render(
   magneticConfig = config.magneticInteraction.levels.frozenPassage,
   energyTube,
   failureSettings = config.pressureFailure.levels.frozenPassage,
+  visualSettings = DEFAULT_VISUAL_SETTINGS,
 ) {
   const { canvasWidth: width, canvasHeight: height } = config;
   context.clearRect(0, 0, width, height);
@@ -443,7 +448,7 @@ export function render(
 
   const failureElapsed = state.failureSequenceElapsed;
   let failureFlicker = 0;
-  if (state.gameOver && !REDUCED_MOTION) {
+  if (state.gameOver && !REDUCED_MOTION && visualSettings.screenShake) {
     if (failureElapsed < failureSettings.failureShakeDuration) {
       const shakeProgress = 1 - failureElapsed / failureSettings.failureShakeDuration;
       const shake = failureSettings.screenShakeAmplitude * shakeProgress;
@@ -495,7 +500,9 @@ export function render(
   for (const ion of state.ions) {
     drawIon(context, ion);
   }
-  drawIcebergImpactParticles(context, state.impactParticles);
+  if (visualSettings.particleEffects) {
+    drawIcebergImpactParticles(context, state.impactParticles);
+  }
   for (const floe of state.floatingIce) {
     drawFloatingIce(context, floe, state.environmentTime);
   }
@@ -516,13 +523,15 @@ export function render(
   context.restore();
 
   // Snow stays screen-relative; the DOM HUD is outside the camera transform.
-  context.fillStyle = "rgba(224, 245, 243, 0.72)";
-  context.beginPath();
-  for (const particle of state.snowParticles) {
-    context.moveTo(particle.x + particle.radius, particle.y);
-    context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+  if (visualSettings.particleEffects) {
+    context.fillStyle = "rgba(224, 245, 243, 0.72)";
+    context.beginPath();
+    for (const particle of state.snowParticles) {
+      context.moveTo(particle.x + particle.radius, particle.y);
+      context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+    }
+    context.fill();
   }
-  context.fill();
   if (state.pressureDebugMode) {
     drawPressureDebug(context, state, config);
   }

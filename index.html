@@ -9,8 +9,201 @@
     <link rel="stylesheet" href="style.css">
     <script type="module" src="js/main.js"></script>
   </head>
-  <body>
-    <main class="game-shell">
+  <body data-app-screen="menu">
+    <main class="app-root">
+      <section
+        class="front-end"
+        id="front-end"
+        aria-label="Fjordbound menu"
+      >
+        <div class="front-end__scene" aria-hidden="true">
+          <div class="front-end__moon"></div>
+          <div class="front-end__aurora"></div>
+          <div class="front-end__ridge front-end__ridge--far"></div>
+          <div class="front-end__ridge front-end__ridge--near"></div>
+          <div class="front-end__fjord"></div>
+          <div class="front-end__floe front-end__floe--left"></div>
+          <div class="front-end__floe front-end__floe--right"></div>
+          <div class="front-end__fog front-end__fog--one"></div>
+          <div class="front-end__fog front-end__fog--two"></div>
+          <div class="front-end__snow">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+        </div>
+        <div class="front-end__layout">
+          <header class="front-end__brand">
+            <p class="front-end__eyebrow">A FROZEN-FJORD STRATEGY PUZZLE</p>
+            <h1>FJORDBOUND</h1>
+            <p class="front-end__subtitle">Master the Fields. Survive the Fjord.</p>
+          </header>
+
+          <section
+            class="menu-screen menu-screen--home"
+            data-menu-screen="home"
+            aria-labelledby="menu-home-title"
+          >
+            <p class="menu-screen__kicker">THE NORTH IS SHIFTING</p>
+            <h2 id="menu-home-title" tabindex="-1">A current waits beneath the ice.</h2>
+            <p class="menu-screen__intro">
+              Command a four-pole rig, focus drifting ions, and keep the fjord from breaking apart.
+            </p>
+            <nav class="menu-actions" aria-label="Main menu">
+              <button class="menu-button menu-button--primary" type="button" data-main-play>PLAY</button>
+              <button class="menu-button" type="button" data-menu-target="levels">LEVEL SELECTION</button>
+              <button class="menu-button" type="button" data-menu-target="how-to-play">HOW TO PLAY</button>
+              <button class="menu-button" type="button" data-menu-target="settings">SETTINGS</button>
+              <button class="menu-button" type="button" data-menu-target="credits">CREDITS</button>
+            </nav>
+            <p class="front-end__hint"><span></span> FIVE PASSAGES · ONE FROZEN FRONTIER</p>
+          </section>
+
+          <section
+            class="menu-screen menu-screen--continue"
+            data-menu-screen="continue"
+            aria-labelledby="continue-title"
+            hidden
+          >
+            <p class="menu-screen__kicker">EXPEDITION LOG</p>
+            <h2 id="continue-title" data-continue-title tabindex="-1">YOUR EXPEDITION CONTINUES</h2>
+            <p class="menu-screen__intro" data-continue-message></p>
+            <div class="menu-actions menu-actions--compact">
+              <button class="menu-button menu-button--primary" type="button" data-continue-level></button>
+              <button class="menu-button" type="button" data-continue-level-select>CHOOSE A PASSAGE</button>
+              <button class="menu-button menu-button--quiet" type="button" data-menu-back>BACK</button>
+            </div>
+          </section>
+
+          <section
+            class="menu-screen menu-screen--levels"
+            data-menu-screen="levels"
+            aria-labelledby="levels-title"
+            hidden
+          >
+            <div class="menu-screen__topline">
+              <div>
+                <p class="menu-screen__kicker">CAMPAIGN ROUTE</p>
+                <h2 id="levels-title" tabindex="-1">CHOOSE YOUR PASSAGE</h2>
+              </div>
+              <button class="menu-button menu-button--back" type="button" data-menu-back>BACK</button>
+            </div>
+            <div class="level-grid" data-level-grid aria-label="Campaign levels"></div>
+          </section>
+
+          <section
+            class="menu-screen menu-screen--info"
+            data-menu-screen="how-to-play"
+            aria-labelledby="how-to-play-title"
+            hidden
+          >
+            <div class="menu-screen__topline">
+              <div>
+                <p class="menu-screen__kicker">FIELD MANUAL</p>
+                <h2 id="how-to-play-title" tabindex="-1">HOW TO PLAY</h2>
+              </div>
+              <button class="menu-button menu-button--back" type="button" data-menu-back>BACK</button>
+            </div>
+            <div class="manual-grid">
+              <article class="manual-card">
+                <span class="manual-card__index">01</span>
+                <h3>Move the rig</h3>
+                <p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys to steer through the fjord.</p>
+              </article>
+              <article class="manual-card">
+                <span class="manual-card__index">02</span>
+                <h3>Tune the poles</h3>
+                <p><kbd>1</kbd>–<kbd>4</kbd> activate poles. <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>E</kbd>, <kbd>R</kbd> change polarity; <kbd>0</kbd> switches them all off.</p>
+              </article>
+              <article class="manual-card">
+                <span class="manual-card__index">03</span>
+                <h3>Focus the ions</h3>
+                <p>Guide drifting ions into the winding energy tube and follow each mission objective.</p>
+              </article>
+              <article class="manual-card">
+                <span class="manual-card__index">04</span>
+                <h3>Keep the route open</h3>
+                <p>Watch central pressure, avoid iceberg obstructions, and finish before the timer expires.</p>
+              </article>
+            </div>
+          </section>
+
+          <section
+            class="menu-screen menu-screen--settings"
+            data-menu-screen="settings"
+            aria-labelledby="settings-title"
+            hidden
+          >
+            <div class="menu-screen__topline">
+              <div>
+                <p class="menu-screen__kicker">PERSONALIZE YOUR EXPEDITION</p>
+                <h2 id="settings-title" tabindex="-1">SETTINGS</h2>
+              </div>
+              <button class="menu-button menu-button--back" type="button" data-menu-back>BACK</button>
+            </div>
+            <div class="settings-grid">
+              <section class="settings-group" aria-labelledby="audio-settings-title">
+                <h3 id="audio-settings-title">AUDIO MIX</h3>
+                <label class="setting-range" for="setting-master-volume">
+                  <span>Master volume</span>
+                  <output data-value-master-volume>75%</output>
+                  <input id="setting-master-volume" type="range" min="0" max="100" step="1" data-setting-master-volume>
+                </label>
+                <label class="setting-range" for="setting-music-volume">
+                  <span>Music volume</span>
+                  <output data-value-music-volume>45%</output>
+                  <input id="setting-music-volume" type="range" min="0" max="100" step="1" data-setting-music-volume>
+                </label>
+                <label class="setting-range" for="setting-sfx-volume">
+                  <span>Sound effects</span>
+                  <output data-value-sfx-volume>80%</output>
+                  <input id="setting-sfx-volume" type="range" min="0" max="100" step="1" data-setting-sfx-volume>
+                </label>
+              </section>
+              <section class="settings-group" aria-labelledby="display-settings-title">
+                <h3 id="display-settings-title">DISPLAY & EFFECTS</h3>
+                <label class="setting-toggle" for="setting-fullscreen">
+                  <span><strong>Fullscreen</strong><small>Requires a browser gesture to activate.</small></span>
+                  <input id="setting-fullscreen" type="checkbox" data-setting-fullscreen>
+                </label>
+                <label class="setting-toggle" for="setting-particles">
+                  <span><strong>Particle effects</strong><small>Snowfall and impact particles.</small></span>
+                  <input id="setting-particles" type="checkbox" data-setting-particles>
+                </label>
+                <label class="setting-toggle" for="setting-screen-shake">
+                  <span><strong>Screen shake</strong><small>Brief camera shake during a pressure failure.</small></span>
+                  <input id="setting-screen-shake" type="checkbox" data-setting-screen-shake>
+                </label>
+              </section>
+            </div>
+            <p class="settings-status" data-settings-status role="status" aria-live="polite"></p>
+          </section>
+
+          <section
+            class="menu-screen menu-screen--info"
+            data-menu-screen="credits"
+            aria-labelledby="credits-title"
+            hidden
+          >
+            <div class="menu-screen__topline">
+              <div>
+                <p class="menu-screen__kicker">END OF THE CHART</p>
+                <h2 id="credits-title" tabindex="-1">CREDITS</h2>
+              </div>
+              <button class="menu-button menu-button--back" type="button" data-menu-back>BACK</button>
+            </div>
+            <div class="credits-card">
+              <p class="credits-card__title">Fjordbound</p>
+              <dl>
+                <div><dt>Genre</dt><dd>2D Strategy / Puzzle</dd></div>
+                <div><dt>Technology</dt><dd>HTML5 Canvas · JavaScript · CSS3</dd></div>
+                <div><dt>Developer</dt><dd>Fjordbound project</dd></div>
+              </dl>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="game-shell" id="game-shell" hidden>
       <header class="game-heading">
         <p class="eyebrow">A FROZEN-FJORD PUZZLE</p>
         <h1>Fjordbound</h1>
@@ -186,6 +379,7 @@
             <div class="campaign-controls">
               <button type="button" data-campaign-toggle aria-expanded="false">CAMPAIGN</button>
               <button type="button" data-campaign-restart>RESTART LEVEL</button>
+              <button type="button" data-open-main-menu>MAIN MENU</button>
             </div>
             <ol
               class="campaign-level-list"
@@ -255,6 +449,7 @@
             <div class="campaign-overlay__actions">
               <button type="button" data-failure-restart>RESTART LEVEL</button>
               <button type="button" data-failure-levels>CHOOSE LEVEL</button>
+              <button type="button" data-failure-menu>MAIN MENU</button>
             </div>
           </div>
         </div>
@@ -275,6 +470,7 @@
               <button type="button" data-campaign-continue>CONTINUE CAMPAIGN</button>
               <button type="button" data-campaign-replay>REPLAY LEVEL</button>
               <button type="button" data-campaign-choose-level>CHOOSE LEVEL</button>
+              <button type="button" data-campaign-menu>MAIN MENU</button>
             </div>
           </div>
         </div>
@@ -289,6 +485,7 @@
         </div>
       </section>
       <p class="caption">Focus drifting ions, stabilize pressure, and keep the route open.</p>
+      </section>
     </main>
   </body>
 </html>

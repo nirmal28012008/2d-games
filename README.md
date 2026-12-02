@@ -1,11 +1,11 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable energy tube, central pressure simulation, mission objectives and timer, redline failure sequence, and drifting iceberg obstacles. Icebergs collide with the rig and ions, obstruct individual tube segments, stall focused ions, and add pressure while the route is blocked. Five campaign levels share the same gameplay systems, with unlocks, replay, restart, and in-page level transitions.
+Fjordbound is an HTML5 Canvas puzzle-survival game with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable energy tube, central pressure simulation, mission objectives and timer, redline failure sequence, and drifting iceberg obstacles. Icebergs collide with the rig and ions, obstruct individual tube segments, stall focused ions, and add pressure while the route is blocked. Five campaign levels share the same gameplay systems, with unlocks, replay, restart, and in-page level transitions. A responsive front end provides the main menu, campaign level selection, controls guide, credits, and persistent player settings.
 
 ## Project files
 
-- `index.html` provides the page shell, title, accessible canvas, and module entry point.
-- `style.css` styles the responsive game frame and dark fjord-inspired page.
+- `index.html` provides the menu screens, page shell, title, accessible canvas, and module entry point.
+- `style.css` styles the animated fjord menu, responsive game frame, HUD, and dark fjord-inspired page.
 - `js/config.js` contains canvas, frame timing, environment, player, magnetic-field, ion-spawning, movement, path, trail, magnetic-interaction, central-pressure, pressure-failure, iceberg-generation, and route-obstruction settings for each planned level.
 - `js/camera.js` provides reusable camera creation, movement, zoom, bounds, smoothing, reset, and transform helpers.
 - `js/magnetic-fields.js` stores the four independent poles and provides activation, polarity, strength, and field-update functions.
@@ -24,6 +24,8 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game with a responsiv
 - `js/missions.js` configures the five mission presets, manages countdown/pause state, tracks unique objective events, evaluates completion, and triggers timeout failure.
 - `js/mission-hud.js` renders the active mission, timer warnings, and objective progress in screen space.
 - `js/campaign-manager.js` resolves five level configurations and tracks the current, completed, and unlocked campaign levels.
+- `js/menu.js` connects menu navigation and campaign-driven level cards to the existing campaign manager and gameplay start callback.
+- `js/settings.js` validates and persists volume, fullscreen, particle, and screen-shake preferences in local storage.
 - `js/campaign-hud.js` renders campaign progress and the level selection list in screen space.
 - `js/pressure-debug-renderer.js` displays the pressure-source breakdown and current pressure in screen space while pressure debugging is enabled.
 - `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
@@ -34,11 +36,22 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game with a responsiv
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, decorative floating ice, shared iceberg array, route metrics, and collision-effect state.
 - `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, generated icebergs, route obstruction highlights, collision particles, and active magnetic fields, plus animated water, fog, decorative floating ice, and snow.
-- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas and active level, updates gameplay systems, and manages campaign transitions, restart, completion, and failure.
+- `js/main.js` connects the modules, gates gameplay behind the front end, handles movement and field keys, prepares the high-DPI canvas and active level, updates gameplay systems, and manages campaign transitions, restart, completion, and failure.
 
 ## Run locally
 
 Open the project folder in VS Code, install or enable the Live Server extension if needed, then right-click `index.html` and choose **Open with Live Server**. The project uses native JavaScript modules, so it should be served over HTTP rather than opened directly as a `file://` URL.
+
+## Verify the main menu and preferences
+
+1. Load the page and confirm the animated fjord menu appears before gameplay.
+2. Visit **LEVEL SELECTION**. Frozen Passage should be unlocked and playable; the other levels should be locked until their prerequisites are completed.
+3. Open **HOW TO PLAY**, **SETTINGS**, and **CREDITS**. Use each Back button to return to the main menu.
+4. Change a volume slider or effects toggle, reload the page, and confirm the preference remains selected.
+5. Toggle fullscreen from Settings; the browser may require the click to come directly from the user.
+6. Press **PLAY** to start a new campaign. When campaign progress exists, Play opens the continue prompt; choose the unlocked level to continue or open level selection to replay an accessible passage.
+7. Return to the main menu from gameplay. Confirm that the menu and game do not appear at the same time and that campaign progress is still available during the page session.
+8. Resize to a narrow viewport and confirm the menu content remains usable without horizontal page overflow. Check the browser Console for errors.
 
 ## Verify the environment, camera, rig, magnetic fields, tube, focusing, and ions
 
