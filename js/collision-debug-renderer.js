@@ -93,5 +93,26 @@ export function drawCollisionDebug(context, state, tube) {
     );
   }
 
+  for (const iceberg of state.icebergs) {
+    if (!iceberg.active) {
+      continue;
+    }
+
+    const shape = iceberg.collisionShape;
+    const hasContact = iceberg.contacts.rig
+      || iceberg.contacts.ionCount > 0
+      || iceberg.contacts.worldBoundary;
+    context.beginPath();
+    context.arc(shape.x, shape.y, shape.radius, 0, Math.PI * 2);
+    context.strokeStyle = hasContact ? "#fff39b" : "rgba(133, 232, 241, 0.82)";
+    context.setLineDash([4, 3]);
+    context.stroke();
+    context.setLineDash([]);
+
+    if (hasContact) {
+      drawContact(context, shape.x, shape.y, "#fff39b");
+    }
+  }
+
   context.restore();
 }

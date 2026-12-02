@@ -26,6 +26,12 @@ import { createFocusingHud, updateFocusingHud } from "./focusing-hud.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
 import { createPressureHud, updatePressureHud } from "./pressure-hud.js";
 import {
+  resolveIcebergSettings,
+  spawnIceberg,
+  updateIcebergCollisions,
+  updateIcebergs,
+} from "./icebergs.js";
+import {
   resolveIonSpawnSettings,
   spawnIon,
   updateIonMovement,
@@ -73,6 +79,7 @@ const energyTube = createEnergyTube(
 const focusingSettings = resolveIonFocusingSettings(GAME_CONFIG, currentLevel);
 const pressureSettings = resolveCentralPressureSettings(GAME_CONFIG, currentLevel);
 const pressureFailureSettings = resolvePressureFailureSettings(GAME_CONFIG, currentLevel);
+const icebergSettings = resolveIcebergSettings(GAME_CONFIG, currentLevel);
 const camera = createCamera(
   GAME_CONFIG.camera,
   currentLevel,
@@ -117,6 +124,11 @@ function handleKeyDown(event) {
 
   if (event.code === "KeyI") {
     spawnIon(gameState, ionSpawnSettings);
+    return;
+  }
+
+  if (event.code === "KeyB") {
+    spawnIceberg(gameState, icebergSettings);
     return;
   }
 
@@ -199,6 +211,7 @@ function gameLoop(timestamp) {
     updatePressureFailure(gameState, deltaTime, pressureFailureSettings);
   } else {
     update(gameState, deltaTime, GAME_CONFIG);
+    updateIcebergs(gameState, deltaTime, icebergSettings);
     updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
     updatePoleFields(
       gameState.player.poles,
@@ -219,6 +232,7 @@ function gameLoop(timestamp) {
       energyTube,
     );
     updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
+    updateIcebergCollisions(gameState, icebergSettings);
     updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
     updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
     updateIonTubeDetection(gameState.ions, energyTube);

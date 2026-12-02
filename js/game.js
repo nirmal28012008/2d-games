@@ -4,6 +4,7 @@ import { drawMagneticDebug } from "./magnetic-debug-renderer.js";
 import { drawCollisionDebug } from "./collision-debug-renderer.js";
 import { drawPressureDebug } from "./pressure-debug-renderer.js";
 import { drawEnergyTube } from "./energy-tube.js";
+import { drawIcebergs } from "./icebergs.js";
 import { drawRig } from "./player.js";
 
 const REDUCED_MOTION = typeof window !== "undefined"
@@ -452,6 +453,7 @@ export function render(
   context.drawImage(scene.world, 0, 0, width, height);
   drawWaterHighlights(context, width, height, state.environmentTime, config.waterHighlightSpeed);
   drawAtmosphere(context, width, height, state.environmentTime, config.fogDriftSpeed);
+  drawIcebergs(context, state.icebergs, state.environmentTime);
   if (energyTube) {
     let focusedIonCount = 0;
     for (const ion of state.ions) {

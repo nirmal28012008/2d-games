@@ -84,6 +84,11 @@ export function createInitialState(config = GAME_CONFIG, level = "frozenPassage"
       chargeAccumulator: 0,
       nextSpawnPoint: 0,
     },
+    icebergSpawner: {
+      elapsed: 0,
+      nextSpawnInterval: 0,
+      nextId: 1,
+    },
     rigs: [],
     icebergs: [],
     player: createPlayerState(config, level),

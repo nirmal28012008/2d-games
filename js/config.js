@@ -218,6 +218,34 @@ function createPressureFailurePreset() {
   });
 }
 
+const ICEBERG_SPAWN_REGIONS = Object.freeze([
+  { x: 0.495, y: 0.46, spreadX: 0.02, spreadY: 0.012, directionX: 0.12, directionY: 1 },
+  { x: 0.495, y: 0.52, spreadX: 0.025, spreadY: 0.014, directionX: 0.08, directionY: 1 },
+  { x: 0.485, y: 0.58, spreadX: 0.025, spreadY: 0.014, directionX: -0.12, directionY: 1 },
+  { x: 0.475, y: 0.64, spreadX: 0.025, spreadY: 0.014, directionX: -0.18, directionY: 1 },
+  { x: 0.47, y: 0.7, spreadX: 0.03, spreadY: 0.016, directionX: -0.04, directionY: 1 },
+  { x: 0.49, y: 0.76, spreadX: 0.035, spreadY: 0.016, directionX: 0.18, directionY: 1 },
+  { x: 0.51, y: 0.82, spreadX: 0.04, spreadY: 0.018, directionX: 0.38, directionY: 0.92 },
+  { x: 0.55, y: 0.88, spreadX: 0.045, spreadY: 0.018, directionX: 0.72, directionY: 0.7 },
+].map((region) => Object.freeze(region)));
+
+function createIcebergPreset(overrides = {}) {
+  const {
+    maximumActiveIcebergs = 8,
+    spawnIntervalMinimum = 8,
+    spawnIntervalMaximum = 15,
+    sizeWeights = { small: 0.4, medium: 0.4, large: 0.2 },
+  } = overrides;
+
+  return Object.freeze({
+    maximumActiveIcebergs,
+    spawnIntervalMinimum,
+    spawnIntervalMaximum,
+    sizeWeights: Object.freeze({ ...sizeWeights }),
+    spawnRegions: ICEBERG_SPAWN_REGIONS,
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -479,6 +507,77 @@ export const GAME_CONFIG = Object.freeze({
       calvingFrontier: createPressureFailurePreset(),
       pressureAbyss: createPressureFailurePreset(),
       theLastIce: createPressureFailurePreset(),
+    }),
+  }),
+  icebergs: Object.freeze({
+    maximumActiveIcebergs: 8,
+    spawnAttempts: 18,
+    spawnClearance: 8,
+    minimumVertices: 7,
+    maximumVertices: 11,
+    bobAmplitudeMinimum: 1.5,
+    bobAmplitudeMaximum: 3.5,
+    bobSpeedMinimum: 0.65,
+    bobSpeedMaximum: 1.1,
+    rotationSpeedMinimum: 0.012,
+    rotationSpeedMaximum: 0.038,
+    sizeTypes: Object.freeze({
+      small: Object.freeze({
+        minimumWidth: 34,
+        maximumWidth: 48,
+        minimumHeightRatio: 0.66,
+        maximumHeightRatio: 0.86,
+        minimumSpeed: 2,
+        maximumSpeed: 3.8,
+      }),
+      medium: Object.freeze({
+        minimumWidth: 56,
+        maximumWidth: 82,
+        minimumHeightRatio: 0.66,
+        maximumHeightRatio: 0.86,
+        minimumSpeed: 1.2,
+        maximumSpeed: 2.8,
+      }),
+      large: Object.freeze({
+        minimumWidth: 88,
+        maximumWidth: 118,
+        minimumHeightRatio: 0.66,
+        maximumHeightRatio: 0.86,
+        minimumSpeed: 0.7,
+        maximumSpeed: 1.8,
+      }),
+    }),
+    levels: Object.freeze({
+      frozenPassage: createIcebergPreset({
+        maximumActiveIcebergs: 3,
+        spawnIntervalMinimum: 13,
+        spawnIntervalMaximum: 15,
+        sizeWeights: { small: 1, medium: 0, large: 0 },
+      }),
+      shiftingCurrents: createIcebergPreset({
+        maximumActiveIcebergs: 5,
+        spawnIntervalMinimum: 10,
+        spawnIntervalMaximum: 13,
+        sizeWeights: { small: 0.56, medium: 0.38, large: 0.06 },
+      }),
+      calvingFrontier: createIcebergPreset({
+        maximumActiveIcebergs: 7,
+        spawnIntervalMinimum: 8,
+        spawnIntervalMaximum: 11,
+        sizeWeights: { small: 0.25, medium: 0.5, large: 0.25 },
+      }),
+      pressureAbyss: createIcebergPreset({
+        maximumActiveIcebergs: 8,
+        spawnIntervalMinimum: 8,
+        spawnIntervalMaximum: 10,
+        sizeWeights: { small: 0.1, medium: 0.42, large: 0.48 },
+      }),
+      theLastIce: createIcebergPreset({
+        maximumActiveIcebergs: 8,
+        spawnIntervalMinimum: 8,
+        spawnIntervalMaximum: 9,
+        sizeWeights: { small: 0.3, medium: 0.35, large: 0.35 },
+      }),
     }),
   }),
   ionSpawning: Object.freeze({
