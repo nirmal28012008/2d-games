@@ -11,6 +11,7 @@ import { createFieldHud, updateFieldHud } from "./hud.js";
 import {
   resolveIonSpawnSettings,
   spawnIon,
+  updateIonMovement,
   updateIonSpawning,
   updateIonVisuals,
 } from "./ions.js";
@@ -134,6 +135,7 @@ function gameLoop(timestamp) {
     deltaTime,
     GAME_CONFIG.magneticFields,
   );
+  updateIonMovement(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
   updateFieldHud(fieldHud, gameState.player.poles);

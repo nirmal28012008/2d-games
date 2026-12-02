@@ -35,6 +35,17 @@ function createIonSpawnPreset(points, overrides = {}) {
     positiveSpawnRatio = 0.5,
     spawnSpreadX = 12,
     spawnSpreadY = 8,
+    baseSpeed = 48,
+    minimumSpeed = 34,
+    maximumSpeed = 64,
+    driftIntensity = 4,
+    driftFrequency = 1.5,
+    pathFollowingStrength = 5,
+    movementVariation = 0.16,
+    lookAheadDistance = 24,
+    pathSamplesPerSegment = 20,
+    trailLength = 7,
+    trailSampleInterval = 0.06,
   } = overrides;
 
   return Object.freeze({
@@ -43,7 +54,22 @@ function createIonSpawnPreset(points, overrides = {}) {
     positiveSpawnRatio,
     spawnSpreadX,
     spawnSpreadY,
+    baseSpeed,
+    minimumSpeed,
+    maximumSpeed,
+    driftIntensity,
+    driftFrequency,
+    pathFollowingStrength,
+    movementVariation,
+    lookAheadDistance,
+    pathSamplesPerSegment,
+    trailLength,
+    trailSampleInterval,
     spawnPoints: Object.freeze(points.map(([x, y]) => Object.freeze({ x, y }))),
+    pathWaypoints: Object.freeze(
+      (overrides.pathWaypoints || points)
+        .map(([x, y]) => Object.freeze({ x, y })),
+    ),
   });
 }
 

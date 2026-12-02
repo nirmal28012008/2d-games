@@ -8,12 +8,30 @@ export function drawIon(context, ion) {
   const coreRadius = ion.radius * 0.68 * pulse;
 
   context.save();
+  context.lineCap = "round";
+  context.strokeStyle = ion.color;
+  for (let step = 0; step < ion.trail.length - 1; step += 1) {
+    const olderIndex = (ion.trailIndex + step) % ion.trail.length;
+    const newerIndex = (olderIndex + 1) % ion.trail.length;
+    const older = ion.trail[olderIndex];
+    const newer = ion.trail[newerIndex];
+    context.globalAlpha = (step + 1) / ion.trail.length * 0.38;
+    context.lineWidth = ion.radius * (0.3 - step / ion.trail.length * 0.2);
+    context.beginPath();
+    context.moveTo(older.x, older.y);
+    context.lineTo(newer.x, newer.y);
+    context.stroke();
+  }
+
+  context.globalAlpha = 1;
+  context.translate(ion.x, ion.y);
+  context.rotate(ion.rotation + Math.sin(ion.animationPhase * 0.6) * 0.08);
   const glow = context.createRadialGradient(
-    ion.x,
-    ion.y,
+    0,
+    0,
     ion.radius * 0.12,
-    ion.x,
-    ion.y,
+    0,
+    0,
     glowRadius,
   );
   glow.addColorStop(0, `rgba(${ion.glowRgb}, 0.48)`);
@@ -21,27 +39,26 @@ export function drawIon(context, ion) {
   glow.addColorStop(1, `rgba(${ion.glowRgb}, 0)`);
   context.fillStyle = glow;
   context.beginPath();
-  context.arc(ion.x, ion.y, glowRadius, 0, Math.PI * 2);
+  context.arc(0, 0, glowRadius, 0, Math.PI * 2);
   context.fill();
 
   context.shadowColor = ion.color;
   context.shadowBlur = ion.radius * 1.6;
   context.fillStyle = ion.color;
   context.beginPath();
-  context.arc(ion.x, ion.y, coreRadius, 0, Math.PI * 2);
+  context.arc(0, 0, coreRadius, 0, Math.PI * 2);
   context.fill();
 
   context.shadowBlur = 0;
   context.strokeStyle = "#f4fbff";
   context.lineWidth = Math.max(1, ion.radius * 0.18);
-  context.lineCap = "round";
   const markRadius = ion.radius * 0.42;
   context.beginPath();
-  context.moveTo(ion.x - markRadius, ion.y);
-  context.lineTo(ion.x + markRadius, ion.y);
+  context.moveTo(-markRadius, 0);
+  context.lineTo(markRadius, 0);
   if (ion.charge === "positive") {
-    context.moveTo(ion.x, ion.y - markRadius);
-    context.lineTo(ion.x, ion.y + markRadius);
+    context.moveTo(0, -markRadius);
+    context.lineTo(0, markRadius);
   }
   context.stroke();
   context.restore();
