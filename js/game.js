@@ -419,10 +419,10 @@ export function render(context, state, config, scene, camera) {
   for (const floe of state.floatingIce) {
     drawFloatingIce(context, floe, state.environmentTime);
   }
-  drawRig(context, state.player, state.environmentTime);
+  drawRig(context, state.player, state.environmentTime, config.magneticFields);
   context.restore();
 
-  // Snow stays screen-relative; future HUD rendering can follow this layer.
+  // Snow stays screen-relative; the DOM HUD is outside the camera transform.
   context.fillStyle = "rgba(224, 245, 243, 0.72)";
   context.beginPath();
   for (const particle of state.snowParticles) {

@@ -1,8 +1,29 @@
 import { GAME_CONFIG } from "./config.js";
 import { createCamera, updateCamera } from "./camera.js";
 import { createBackground, render, update } from "./game.js";
+import {
+  activatePole,
+  deactivateAllPoles,
+  togglePolePolarity,
+  updatePoleFields,
+} from "./magnetic-fields.js";
+import { createFieldHud, updateFieldHud } from "./hud.js";
 import { isPlayerMovementKey, updatePlayer } from "./player.js";
 import { createInitialState } from "./state.js";
+
+const ACTIVATION_KEYS = new Map([
+  ["Digit1", "northwest"], ["Numpad1", "northwest"],
+  ["Digit2", "northeast"], ["Numpad2", "northeast"],
+  ["Digit3", "southwest"], ["Numpad3", "southwest"],
+  ["Digit4", "southeast"], ["Numpad4", "southeast"],
+]);
+
+const POLARITY_KEYS = new Map([
+  ["KeyQ", "northwest"],
+  ["KeyW", "northeast"],
+  ["KeyE", "southwest"],
+  ["KeyR", "southeast"],
+]);
 
 const canvas = document.querySelector("#game-canvas");
 
@@ -26,16 +47,41 @@ const camera = createCamera(
 );
 const scene = createBackground(GAME_CONFIG);
 const pressedKeys = new Set();
+const fieldHud = createFieldHud(
+  document.querySelector("#field-hud"),
+  gameState.player.poles,
+);
 let pixelRatio = 0;
 
 function handleKeyDown(event) {
-  if (!isPlayerMovementKey(event.code)) {
+  if (isPlayerMovementKey(event.code)) {
+    pressedKeys.add(event.code);
+    if (event.code.startsWith("Arrow")) {
+      event.preventDefault();
+    }
+  }
+
+  if (event.repeat) {
     return;
   }
 
-  pressedKeys.add(event.code);
-  if (event.code.startsWith("Arrow")) {
-    event.preventDefault();
+  const activationPole = ACTIVATION_KEYS.get(event.code);
+  if (activationPole) {
+    activatePole(gameState.player.poles, activationPole);
+    updateFieldHud(fieldHud, gameState.player.poles);
+    return;
+  }
+
+  if (event.code === "Digit0" || event.code === "Numpad0") {
+    deactivateAllPoles(gameState.player.poles);
+    updateFieldHud(fieldHud, gameState.player.poles);
+    return;
+  }
+
+  const polarityPole = POLARITY_KEYS.get(event.code);
+  if (polarityPole) {
+    togglePolePolarity(gameState.player.poles, polarityPole);
+    updateFieldHud(fieldHud, gameState.player.poles);
   }
 }
 
@@ -71,6 +117,12 @@ function gameLoop(timestamp) {
 
   update(gameState, deltaTime, GAME_CONFIG);
   updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
+  updatePoleFields(
+    gameState.player.poles,
+    deltaTime,
+    GAME_CONFIG.magneticFields,
+  );
+  updateFieldHud(fieldHud, gameState.player.poles);
   updateCamera(camera, deltaTime);
   render(context, gameState, GAME_CONFIG, scene, camera);
   window.requestAnimationFrame(gameLoop);

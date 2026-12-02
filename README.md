@@ -6,22 +6,27 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 
 - `index.html` provides the page shell, title, accessible canvas, and module entry point.
 - `style.css` styles the responsive game frame and dark fjord-inspired page.
-- `js/config.js` contains canvas, frame timing, snowfall, and environment animation settings.
+- `js/config.js` contains canvas, frame timing, environment, player, magnetic-strength, radius, and polarity settings.
 - `js/camera.js` provides reusable camera creation, movement, zoom, bounds, smoothing, reset, and transform helpers.
+- `js/magnetic-fields.js` stores the four independent poles and provides activation, polarity, strength, and field-update functions.
+- `js/magnetic-field-renderer.js` draws the active pole fields and animated field lines separately from field-state calculations.
+- `js/hud.js` keeps the magnetic status and strength display in screen space, independent of the world camera.
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, and floating ice.
-- `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, and player, plus animated water, fog, floating ice, and snow.
-- `js/main.js` connects the modules, handles movement keys, prepares the high-DPI canvas and level camera, and runs the animation loop.
+- `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, rig, and active magnetic fields, plus animated water, fog, floating ice, and snow.
+- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas and level camera, and runs the animation loop.
 
 ## Run locally
 
 Open the project folder in VS Code, install or enable the Live Server extension if needed, then right-click `index.html` and choose **Open with Live Server**. The project uses native JavaScript modules, so it should be served over HTTP rather than opened directly as a `file://` URL.
 
-## Verify the environment, camera, and controls
+## Verify the environment, camera, rig, and magnetic fields
 
 1. Start the page with Live Server and confirm the canvas shows the layered, snow-covered fjord and winding water channel.
-2. Confirm the detailed quadrupole rig and its four pole units are visible in the channel; use W/A/S/D or the arrow keys to move it. Diagonal speed is normalized, the rig accelerates and coasts to a stop, and it remains within the water route.
-3. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
-4. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
-5. Open the browser developer tools Console and confirm there are no errors. The camera API is ready for future follow behavior, which is not enabled yet.
-6. Magnetic fields, ions, pressure calculations, iceberg mechanics, and level progression are not implemented yet.
+2. Use W/A/S/D or the arrow keys to move the rig. Diagonal speed is normalized, the rig accelerates and coasts to a stop, and it remains within the water route.
+3. Press `1`-`4` to activate the matching pole; active fields can be combined. Press `0` to deactivate all fields.
+4. Press `Q`/`W`/`E`/`R` to switch the matching pole polarity. `W` also retains its existing move-forward behavior.
+5. Confirm the HUD updates polarity, activation state, and strength; active field visuals follow the moving rig. `setPoleStrength()` in `js/magnetic-fields.js` supports future strength tuning.
+6. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
+7. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
+8. Open the browser developer tools Console and confirm there are no errors. Ion, pressure, iceberg, and level-progression mechanics are not implemented yet.

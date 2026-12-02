@@ -19,10 +19,81 @@
         <canvas
           id="game-canvas"
           role="img"
-          aria-label="A quiet, moonlit fjord surrounded by glacier-covered mountains"
+          aria-label="A moonlit frozen fjord with a controllable quadrupole rig and magnetic fields"
         >
           Your browser does not support the HTML5 Canvas.
         </canvas>
+        <aside class="field-hud" id="field-hud" aria-label="Magnetic pole status and controls">
+          <h2 class="field-hud__title">QUADRUPOLE ARRAY</h2>
+          <ol class="field-hud__poles">
+            <li class="field-hud__pole" data-pole-id="northwest">
+              <span class="field-hud__name">North-West</span>
+              <span class="field-hud__polarity" data-polarity>North</span>
+              <span class="field-hud__status" data-pole-status>OFF</span>
+              <span
+                class="field-hud__meter"
+                data-strength-meter
+                role="progressbar"
+                aria-label="North-West field strength"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                aria-valuetext="50%"
+              ><span class="field-hud__meter-fill" data-strength-fill></span></span>
+              <span class="field-hud__strength" data-strength-value>50%</span>
+            </li>
+            <li class="field-hud__pole" data-pole-id="northeast">
+              <span class="field-hud__name">North-East</span>
+              <span class="field-hud__polarity" data-polarity>South</span>
+              <span class="field-hud__status" data-pole-status>OFF</span>
+              <span
+                class="field-hud__meter"
+                data-strength-meter
+                role="progressbar"
+                aria-label="North-East field strength"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                aria-valuetext="50%"
+              ><span class="field-hud__meter-fill" data-strength-fill></span></span>
+              <span class="field-hud__strength" data-strength-value>50%</span>
+            </li>
+            <li class="field-hud__pole" data-pole-id="southwest">
+              <span class="field-hud__name">South-West</span>
+              <span class="field-hud__polarity" data-polarity>South</span>
+              <span class="field-hud__status" data-pole-status>OFF</span>
+              <span
+                class="field-hud__meter"
+                data-strength-meter
+                role="progressbar"
+                aria-label="South-West field strength"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                aria-valuetext="50%"
+              ><span class="field-hud__meter-fill" data-strength-fill></span></span>
+              <span class="field-hud__strength" data-strength-value>50%</span>
+            </li>
+            <li class="field-hud__pole" data-pole-id="southeast">
+              <span class="field-hud__name">South-East</span>
+              <span class="field-hud__polarity" data-polarity>North</span>
+              <span class="field-hud__status" data-pole-status>OFF</span>
+              <span
+                class="field-hud__meter"
+                data-strength-meter
+                role="progressbar"
+                aria-label="South-East field strength"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="50"
+                aria-valuetext="50%"
+              ><span class="field-hud__meter-fill" data-strength-fill></span></span>
+              <span class="field-hud__strength" data-strength-value>50%</span>
+            </li>
+          </ol>
+          <p class="field-hud__instructions"><kbd>1</kbd> NW · <kbd>2</kbd> NE · <kbd>3</kbd> SW · <kbd>4</kbd> SE · <kbd>0</kbd> off</p>
+          <p class="field-hud__instructions">Polarity: <kbd>Q</kbd> NW · <kbd>W</kbd> NE · <kbd>E</kbd> SW · <kbd>R</kbd> SE</p>
+        </aside>
       </section>
       <p class="caption">The fjord is still. The expedition has yet to begin.</p>
     </main>

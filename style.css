@@ -53,6 +53,7 @@ h1 {
 }
 
 .game-frame {
+  position: relative;
   overflow: hidden;
   border: 1px solid rgb(177 222 235 / 23%);
   border-radius: 12px;
@@ -69,10 +70,233 @@ canvas {
   aspect-ratio: 16 / 9;
 }
 
+.field-hud {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  left: 14px;
+  width: min(338px, calc(100% - 28px));
+  padding: 11px 12px 10px;
+  border: 1px solid rgb(153 214 225 / 34%);
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgb(5 20 33 / 92%), rgb(9 35 49 / 88%));
+  box-shadow: 0 8px 26px rgb(0 0 0 / 26%);
+  color: #e2f2f2;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.field-hud__title {
+  margin: 0 0 8px;
+  color: #bce6e6;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.field-hud__poles {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.field-hud__pole {
+  display: grid;
+  grid-template-columns: minmax(72px, 1fr) 38px 42px 54px 32px;
+  align-items: center;
+  gap: 5px;
+  min-height: 23px;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: rgb(156 205 216 / 5%);
+}
+
+.field-hud__pole.is-active {
+  border-color: rgb(96 203 216 / 34%);
+  background: rgb(55 142 165 / 14%);
+}
+
+.field-hud__name {
+  color: #d7e9e9;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.field-hud__polarity {
+  width: fit-content;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.field-hud__polarity.is-north {
+  background: rgb(72 209 222 / 18%);
+  color: #72ecf0;
+}
+
+.field-hud__polarity.is-south {
+  background: rgb(132 143 255 / 20%);
+  color: #b0b7ff;
+}
+
+.field-hud__status {
+  color: #829ba8;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.field-hud__pole.is-active .field-hud__status {
+  color: #8be5df;
+}
+
+.field-hud__meter {
+  display: block;
+  overflow: hidden;
+  height: 5px;
+  border-radius: 5px;
+  background: rgb(187 220 225 / 15%);
+}
+
+.field-hud__meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #368ea9, #66e4e6);
+  transition: width 120ms ease-out;
+}
+
+.field-hud__strength {
+  color: #a9c7cd;
+  font-size: 0.61rem;
+  text-align: right;
+}
+
+.field-hud__instructions {
+  margin: 8px 0 0;
+  color: #a0bbc2;
+  font-size: 0.62rem;
+  letter-spacing: 0.01em;
+}
+
+.field-hud__instructions + .field-hud__instructions {
+  margin-top: 3px;
+}
+
+kbd {
+  padding: 1px 3px;
+  border: 1px solid rgb(163 209 220 / 28%);
+  border-radius: 3px;
+  background: rgb(138 188 204 / 11%);
+  color: #e3f7f3;
+  font: inherit;
+}
+
 .caption {
   margin: 16px 0 0;
   color: #91aeba;
   font-size: 0.875rem;
   letter-spacing: 0.025em;
   text-align: center;
+}
+
+@media (max-width: 520px) {
+  .field-hud {
+    top: 8px;
+    left: 8px;
+    width: min(338px, calc(100% - 16px));
+    padding: 8px 9px 7px;
+  }
+
+  .field-hud__title {
+    margin-bottom: 6px;
+    font-size: 0.68rem;
+  }
+
+  .field-hud__poles {
+    gap: 2px;
+  }
+
+  .field-hud__pole {
+    min-height: 21px;
+  }
+
+  .field-hud__instructions {
+    margin-top: 6px;
+    font-size: 0.58rem;
+  }
+
+  .field-hud__instructions + .field-hud__instructions {
+    margin-top: 2px;
+  }
+}
+
+@media (max-width: 380px) {
+  .field-hud {
+    width: calc(100% - 16px);
+    padding: 6px 7px 5px;
+  }
+
+  .field-hud__title {
+    margin-bottom: 4px;
+    font-size: 0.62rem;
+  }
+
+  .field-hud__poles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .field-hud__pole {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name status"
+      "polarity strength"
+      "meter meter";
+    min-height: 0;
+    padding: 2px 3px;
+    gap: 1px 2px;
+  }
+
+  .field-hud__name {
+    grid-area: name;
+    font-size: 0.52rem;
+  }
+
+  .field-hud__polarity {
+    grid-area: polarity;
+    padding: 1px 3px;
+    font-size: 0.5rem;
+  }
+
+  .field-hud__status {
+    grid-area: status;
+    font-size: 0.5rem;
+  }
+
+  .field-hud__meter {
+    grid-area: meter;
+    height: 3px;
+  }
+
+  .field-hud__strength {
+    grid-area: strength;
+    font-size: 0.52rem;
+  }
+
+  .field-hud__instructions {
+    margin-top: 3px;
+    font-size: 0.5rem;
+    white-space: nowrap;
+  }
+
+  .field-hud__instructions + .field-hud__instructions {
+    margin-top: 1px;
+  }
 }

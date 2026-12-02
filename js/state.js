@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from "./config.js";
+import { createPoleStates } from "./magnetic-fields.js";
 import { updatePlayerCollisionBounds } from "./player.js";
 
 function createPlayerState(config, level) {
@@ -23,6 +24,11 @@ function createPlayerState(config, level) {
     direction: { x: 0, y: -1 },
     rotation: 0,
     collisionBounds: {},
+    poles: createPoleStates(
+      config.magneticFields || GAME_CONFIG.magneticFields,
+      settings.width,
+      settings.height,
+    ),
   };
 
   updatePlayerCollisionBounds(player);

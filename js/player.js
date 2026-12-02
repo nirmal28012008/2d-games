@@ -1,3 +1,5 @@
+import { drawMagneticField } from "./magnetic-field-renderer.js";
+
 const MOVEMENT_KEYS = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD",
   "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
@@ -118,13 +120,6 @@ export function updatePlayer(player, pressedKeys, deltaTime, config) {
   updatePlayerCollisionBounds(player);
 }
 
-const POLE_LAYOUT = Object.freeze([
-  Object.freeze({ x: -1, y: -1 }),
-  Object.freeze({ x: 1, y: -1 }),
-  Object.freeze({ x: -1, y: 1 }),
-  Object.freeze({ x: 1, y: 1 }),
-]);
-
 function traceRoundRect(context, x, y, width, height, radius) {
   context.beginPath();
   context.moveTo(x + radius, y);
@@ -193,17 +188,15 @@ function drawRigPlatform(context, player) {
 }
 
 function drawMechanicalArms(context, player) {
-  const armX = player.width * 0.35;
-  const armY = player.height * 0.3;
   const bodyX = player.width * 0.21;
   const bodyY = player.height * 0.2;
 
   context.lineCap = "round";
-  for (const pole of POLE_LAYOUT) {
-    const startX = pole.x * bodyX;
-    const startY = pole.y * bodyY;
-    const endX = pole.x * armX;
-    const endY = pole.y * armY;
+  for (const pole of player.poles) {
+    const startX = Math.sign(pole.localX) * bodyX;
+    const startY = Math.sign(pole.localY) * bodyY;
+    const endX = pole.localX;
+    const endY = pole.localY;
 
     context.strokeStyle = "#18384b";
     context.lineWidth = 7;
@@ -232,8 +225,11 @@ function drawMechanicalArms(context, player) {
   }
 }
 
-function drawPole(context, x, y, index, time) {
+function drawPole(context, pole, index, time) {
+  const { localX: x, localY: y } = pole;
   const pulse = 0.7 + 0.3 * Math.sin(time * 3 + index * 1.4);
+  const north = pole.polarity === "North";
+  const lightColor = north ? "#68e5e8" : "#a5aaff";
   context.fillStyle = "rgba(2, 15, 27, 0.55)";
   context.beginPath();
   context.ellipse(x + 1, y + 3, 7, 6, 0, 0, Math.PI * 2);
@@ -243,7 +239,7 @@ function drawPole(context, x, y, index, time) {
   context.beginPath();
   context.arc(x, y, 7, 0, Math.PI * 2);
   context.fill();
-  context.strokeStyle = "#8abdc6";
+  context.strokeStyle = north ? "#8abdc6" : "#aaaee0";
   context.lineWidth = 1.5;
   context.stroke();
 
@@ -256,10 +252,10 @@ function drawPole(context, x, y, index, time) {
   context.stroke();
 
   context.save();
-  context.globalAlpha = pulse;
-  context.shadowColor = "#62e9ed";
+  context.globalAlpha = pole.active ? pulse : 0.58;
+  context.shadowColor = lightColor;
   context.shadowBlur = 6;
-  context.fillStyle = "#68e5e8";
+  context.fillStyle = lightColor;
   context.beginPath();
   context.arc(x, y - 4, 2.4, 0, Math.PI * 2);
   context.fill();
@@ -352,10 +348,8 @@ function drawRigLights(context, player, time) {
   context.fillRect(width * 0.1, height * 0.17, 3, 2.5);
 }
 
-export function drawRig(context, player, time = 0) {
+export function drawRig(context, player, time, magneticConfig) {
   const { width, height } = player;
-  const horizontalPole = width * 0.36;
-  const verticalPole = height * 0.31;
   const bob = Math.sin(time * 1.8) * 1.25;
   const speed = Math.hypot(player.velocity.x, player.velocity.y);
 
@@ -363,17 +357,13 @@ export function drawRig(context, player, time = 0) {
   context.translate(player.x, player.y + bob);
   context.rotate(player.rotation + Math.sin(time * 0.9) * 0.008);
 
+  for (const pole of player.poles) {
+    drawMagneticField(context, pole, magneticConfig);
+  }
   drawRigPlatform(context, player);
   drawMechanicalArms(context, player);
-  for (let index = 0; index < POLE_LAYOUT.length; index += 1) {
-    const pole = POLE_LAYOUT[index];
-    drawPole(
-      context,
-      pole.x * horizontalPole,
-      pole.y * verticalPole,
-      index,
-      time,
-    );
+  for (let index = 0; index < player.poles.length; index += 1) {
+    drawPole(context, player.poles[index], index, time);
   }
   drawRigBody(context, player);
   drawRigLights(context, player, time);
