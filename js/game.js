@@ -428,7 +428,18 @@ export function render(
   drawWaterHighlights(context, width, height, state.environmentTime, config.waterHighlightSpeed);
   drawAtmosphere(context, width, height, state.environmentTime, config.fogDriftSpeed);
   if (energyTube) {
-    drawEnergyTube(context, energyTube, state.environmentTime);
+    let focusedIonCount = 0;
+    for (const ion of state.ions) {
+      if (ion.active && ion.focusState === "FOCUSED") {
+        focusedIonCount += 1;
+      }
+    }
+    drawEnergyTube(
+      context,
+      energyTube,
+      state.environmentTime,
+      focusedIonCount,
+    );
   }
   for (const ion of state.ions) {
     drawIon(context, ion);

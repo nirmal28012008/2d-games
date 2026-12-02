@@ -1,6 +1,6 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, and a configurable winding energy tube. Magnetic poles influence ion movement; the tube currently detects ion proximity without steering or scoring ions. Pressure mechanics, iceberg mechanics, and level progression are intentionally not implemented yet.
+Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, and a configurable winding energy tube. Magnetic fields can help focus ions into and along the tube. Pressure mechanics, iceberg mechanics, and level progression are intentionally not implemented yet.
 
 ## Project files
 
@@ -13,19 +13,21 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/magnetic-interactions.js` calculates stable polarity-dependent forces from the active poles and records per-ion interaction diagnostics.
 - `js/magnetic-debug-renderer.js` displays force vectors, nearest poles, and force magnitudes while magnetic debug mode is enabled.
 - `js/energy-tube.js` builds each level's curved tube path, detects ion position relative to the tube, and renders its walls, energy line, and entrance/exit markers.
-- `js/ions.js` creates, spawns, moves, caps, and animates ions along a smooth, bounded path in the shared `state.ions` array, integrating magnetic acceleration with path-following movement.
-- `js/ion-renderer.js` draws the positive and negative ion glows, charge symbols, motion trails, and force-responsive highlights.
+- `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
+- `js/focusing-hud.js` displays active, approaching, focused, and lost ion counts with the current focusing success percentage.
+- `js/ions.js` creates, spawns, moves, caps, and animates ions along a smooth, bounded path in the shared `state.ions` array, integrating magnetic and tube-guidance acceleration.
+- `js/ion-renderer.js` draws the positive and negative ion glows, charge symbols, motion trails, magnetic feedback, and focusing-state cues.
 - `js/hud.js` keeps the magnetic status and strength display in screen space, independent of the world camera.
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, and floating ice.
 - `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, and active magnetic fields, plus animated water, fog, floating ice, and snow.
-- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas, level camera and tube, and runs the animation loop.
+- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas, level camera and tube, updates focusing and HUD state, and runs the animation loop.
 
 ## Run locally
 
 Open the project folder in VS Code, install or enable the Live Server extension if needed, then right-click `index.html` and choose **Open with Live Server**. The project uses native JavaScript modules, so it should be served over HTTP rather than opened directly as a `file://` URL.
 
-## Verify the environment, camera, rig, magnetic fields, tube, and ions
+## Verify the environment, camera, rig, magnetic fields, tube, focusing, and ions
 
 1. Start the page with Live Server and confirm the canvas shows the layered, snow-covered fjord and winding water channel.
 2. Use W/A/S/D or the arrow keys to move the rig. Diagonal speed is normalized, the rig accelerates and coasts to a stop, and it remains within the water route.
@@ -35,7 +37,8 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 6. Press `I` to spawn a test ion; automatic ions spawn every two seconds up to the configured per-level limit. Positive and negative ions alternate at the default balanced distribution and follow the winding fjord path.
 7. Activate poles and observe both ion types: North attracts negative ions and repels positive ions; South attracts positive ions and repels negative ions. Magnetic steering is capped and damped, and path-following still guides ions through the channel.
 8. Press `M` to toggle force debugging. Arrows show net force direction; each ion's label shows its nearest active pole, force magnitude, and distance. Press `M` again to hide the diagnostics.
-9. Confirm the glowing energy tube winds through the fjord, with visible entrance and exit markers. Ions retain a `tubeState` of outside, near entrance, inside, or near exit; this is detection only and does not change their movement.
-10. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
-11. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
-12. Open the browser developer tools Console and confirm there are no errors. Tube steering, scoring, pressure, iceberg, and level-progression mechanics are not implemented yet.
+9. Confirm the glowing energy tube winds through the fjord, with visible entrance and exit markers. Magnetic pole configurations that direct a force towards the tube can bring ions into an approach state; poorly aligned configurations do not provide capture assistance.
+10. Inspect the ion-focus HUD for active, approaching, focused, and lost counts and the focused share of active ions. Focused ions follow the tube and stay within its interior; approaching, entering, focused, and lost ions use distinct visual indicators.
+11. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
+12. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
+13. Open the browser developer tools Console and confirm there are no errors. Scoring, pressure, iceberg, and level-progression mechanics are not implemented yet.

@@ -1,3 +1,5 @@
+import { constrainIonToTube } from "./energy-tube.js";
+
 let nextIonId = 1;
 
 function clamp(value, minimum, maximum) {
@@ -223,6 +225,8 @@ export function createIon(x, y, charge, config) {
     magneticVelocity: { x: 0, y: 0 },
     magneticAcceleration: { x: 0, y: 0 },
     magneticDirection: { x: 0, y: 0 },
+    focusingVelocity: { x: 0, y: 0 },
+    focusingAcceleration: { x: 0, y: 0 },
     magneticForceMagnitude: 0,
     magneticEffect: 0,
     inMagneticField: false,
@@ -253,6 +257,10 @@ export function createIon(x, y, charge, config) {
     tubeState: "outside",
     tubeDistance: Infinity,
     tubePathProgress: 0,
+    tubeTarget: {},
+    focusState: "FREE",
+    focusStateTime: 0,
+    focusAttempted: false,
     pathTarget: { x, y, tangentX: 0, tangentY: 1 },
     trail,
     trailIndex: 0,
@@ -337,7 +345,13 @@ function updateIonTrail(ion, deltaTime, config) {
   ion.trailIndex = (ion.trailIndex + 1) % ion.trail.length;
 }
 
-export function updateIonMovement(ions, deltaTime, config) {
+export function updateIonMovement(
+  ions,
+  deltaTime,
+  config,
+  focusingConfig = null,
+  energyTube = null,
+) {
   if (deltaTime <= 0) {
     return;
   }
@@ -390,32 +404,48 @@ export function updateIonMovement(ions, deltaTime, config) {
     ion.magneticVelocity.y = (
       ion.magneticVelocity.y + ion.magneticAcceleration.y * deltaTime
     ) * magneticDamping;
-    ion.vx = ion.baseVelocity.x + ion.magneticVelocity.x;
-    ion.vy = ion.baseVelocity.y + ion.magneticVelocity.y;
+    const focusingDamping = focusingConfig
+      ? Math.exp(-focusingConfig.guidanceDamping * deltaTime)
+      : 1;
+    ion.focusingVelocity.x = (
+      ion.focusingVelocity.x + ion.focusingAcceleration.x * deltaTime
+    ) * focusingDamping;
+    ion.focusingVelocity.y = (
+      ion.focusingVelocity.y + ion.focusingAcceleration.y * deltaTime
+    ) * focusingDamping;
+    ion.vx = ion.baseVelocity.x + ion.magneticVelocity.x + ion.focusingVelocity.x;
+    ion.vy = ion.baseVelocity.y + ion.magneticVelocity.y + ion.focusingVelocity.y;
 
     const resultingSpeed = Math.hypot(ion.vx, ion.vy);
     if (resultingSpeed > ion.maximumSpeed) {
       const speedScale = ion.maximumSpeed / resultingSpeed;
       ion.vx *= speedScale;
       ion.vy *= speedScale;
-      ion.magneticVelocity.x = ion.vx - ion.baseVelocity.x;
-      ion.magneticVelocity.y = ion.vy - ion.baseVelocity.y;
+      ion.magneticVelocity.x = ion.vx - ion.baseVelocity.x - ion.focusingVelocity.x;
+      ion.magneticVelocity.y = ion.vy - ion.baseVelocity.y - ion.focusingVelocity.y;
     }
 
     const nextX = ion.x + ion.vx * deltaTime;
     const nextY = ion.y + ion.vy * deltaTime;
     ion.x = nextX;
     ion.y = nextY;
+    if (ion.focusState === "FOCUSED" && energyTube) {
+      constrainIonToTube(ion, energyTube);
+    }
+    const channelX = ion.x;
+    const channelY = ion.y;
     constrainPointToChannel(ion, ion.radius, config);
-    if (ion.x !== nextX) {
+    if (ion.x !== channelX) {
       ion.vx = 0;
       ion.baseVelocity.x = 0;
       ion.magneticVelocity.x = 0;
+      ion.focusingVelocity.x = 0;
     }
-    if (ion.y !== nextY) {
+    if (ion.y !== channelY) {
       ion.vy = 0;
       ion.baseVelocity.y = 0;
       ion.magneticVelocity.y = 0;
+      ion.focusingVelocity.y = 0;
     }
 
     const velocity = Math.hypot(ion.vx, ion.vy);

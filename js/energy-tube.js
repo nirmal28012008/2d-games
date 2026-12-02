@@ -73,9 +73,13 @@ export function createEnergyTube(config, level, canvasWidth, canvasHeight) {
   };
 }
 
-export function detectIonTubeState(ion, tube) {
+export function findNearestTubePoint(x, y, tube, result = {}) {
   let closestDistanceSquared = Infinity;
   let closestPathDistance = 0;
+  let closestX = tube.points[0].x;
+  let closestY = tube.points[0].y;
+  let closestTangentX = 0;
+  let closestTangentY = 1;
 
   for (let index = 1; index < tube.points.length; index += 1) {
     const start = tube.points[index - 1];
@@ -85,37 +89,91 @@ export function detectIonTubeState(ion, tube) {
     const segmentLengthSquared = deltaX * deltaX + deltaY * deltaY;
     const amount = segmentLengthSquared > 0
       ? clamp(
-        ((ion.x - start.x) * deltaX + (ion.y - start.y) * deltaY) / segmentLengthSquared,
+        ((x - start.x) * deltaX + (y - start.y) * deltaY) / segmentLengthSquared,
         0,
         1,
       )
       : 0;
-    const offsetX = ion.x - (start.x + deltaX * amount);
-    const offsetY = ion.y - (start.y + deltaY * amount);
+    const pointX = start.x + deltaX * amount;
+    const pointY = start.y + deltaY * amount;
+    const offsetX = x - pointX;
+    const offsetY = y - pointY;
     const distanceSquared = offsetX * offsetX + offsetY * offsetY;
 
     if (distanceSquared < closestDistanceSquared) {
       closestDistanceSquared = distanceSquared;
       closestPathDistance = start.distance + Math.sqrt(segmentLengthSquared) * amount;
+      closestX = pointX;
+      closestY = pointY;
+      const segmentLength = Math.sqrt(segmentLengthSquared) || 1;
+      closestTangentX = deltaX / segmentLength;
+      closestTangentY = deltaY / segmentLength;
     }
   }
 
+  result.x = closestX;
+  result.y = closestY;
+  result.distance = Math.sqrt(closestDistanceSquared);
+  result.pathDistance = closestPathDistance;
+  result.progress = closestPathDistance / tube.length;
+  result.tangentX = closestTangentX;
+  result.tangentY = closestTangentY;
+  return result;
+}
+
+export function constrainIonToTube(ion, tube) {
+  const nearest = findNearestTubePoint(
+    ion.x,
+    ion.y,
+    tube,
+    ion.tubeTarget,
+  );
+  const maximumOffset = Math.max(0, tube.width / 2 - ion.radius);
+  if (nearest.distance > maximumOffset && nearest.distance > 0) {
+    const normalX = (ion.x - nearest.x) / nearest.distance;
+    const normalY = (ion.y - nearest.y) / nearest.distance;
+    const scale = maximumOffset / nearest.distance;
+    ion.x = nearest.x + (ion.x - nearest.x) * scale;
+    ion.y = nearest.y + (ion.y - nearest.y) * scale;
+    ion.tubeDistance = maximumOffset;
+
+    const outwardSpeed = ion.vx * normalX + ion.vy * normalY;
+    if (outwardSpeed > 0) {
+      const correctionX = normalX * outwardSpeed;
+      const correctionY = normalY * outwardSpeed;
+      ion.vx -= correctionX;
+      ion.vy -= correctionY;
+      ion.focusingVelocity.x -= correctionX;
+      ion.focusingVelocity.y -= correctionY;
+    }
+  } else {
+    ion.tubeDistance = nearest.distance;
+  }
+  ion.tubePathProgress = nearest.progress;
+}
+
+export function detectIonTubeState(ion, tube) {
+  const nearest = findNearestTubePoint(
+    ion.x,
+    ion.y,
+    tube,
+    ion.tubeTarget || (ion.tubeTarget = {}),
+  );
   const distanceToEntrance = Math.hypot(ion.x - tube.entrance.x, ion.y - tube.entrance.y);
   const distanceToExit = Math.hypot(ion.x - tube.exit.x, ion.y - tube.exit.y);
-  const nearestDistance = Math.sqrt(closestDistanceSquared);
   let status = "outside";
 
   if (distanceToEntrance <= tube.entranceExitProximity) {
     status = "nearEntrance";
   } else if (distanceToExit <= tube.entranceExitProximity) {
     status = "nearExit";
-  } else if (nearestDistance <= tube.width / 2) {
+  } else if (nearest.distance <= tube.width / 2) {
     status = "inside";
   }
 
   ion.tubeState = status;
-  ion.tubeDistance = nearestDistance;
-  ion.tubePathProgress = closestPathDistance / tube.length;
+  ion.tubeDistance = nearest.distance;
+  ion.tubePathProgress = nearest.progress;
   return status;
 }
 
@@ -139,7 +197,7 @@ function traceTubePath(context, tube) {
   }
 }
 
-function drawTubeOuterWalls(context, tube) {
+function drawTubeOuterWalls(context, tube, focusedIonCount) {
   traceTubePath(context, tube);
   context.lineCap = "round";
   context.lineJoin = "round";
@@ -148,10 +206,11 @@ function drawTubeOuterWalls(context, tube) {
   context.stroke();
 
   traceTubePath(context, tube);
-  context.strokeStyle = "rgba(35, 122, 150, 0.76)";
+  const glowStrength = Math.min(focusedIonCount / 3, 1);
+  context.strokeStyle = `rgba(35, 122, 150, ${0.62 + glowStrength * 0.2})`;
   context.lineWidth = tube.width + 5;
   context.shadowColor = "#36d9ef";
-  context.shadowBlur = 17;
+  context.shadowBlur = 14 + glowStrength * 9;
   context.stroke();
   context.shadowBlur = 0;
 
@@ -211,9 +270,9 @@ function drawTubeMarker(context, point, label, direction, tube) {
   context.restore();
 }
 
-export function drawEnergyTube(context, tube, time) {
+export function drawEnergyTube(context, tube, time, focusedIonCount = 0) {
   context.save();
-  drawTubeOuterWalls(context, tube);
+  drawTubeOuterWalls(context, tube, focusedIonCount);
   drawTubeInnerPath(context, tube, time);
   drawTubeMarker(context, tube.entrance, "ENTRANCE", -1, tube);
   drawTubeMarker(context, tube.exit, "EXIT", 1, tube);

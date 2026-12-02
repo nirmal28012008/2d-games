@@ -9,6 +9,11 @@ import {
 } from "./magnetic-fields.js";
 import { calculateMagneticForces } from "./magnetic-interactions.js";
 import { createEnergyTube, updateIonTubeDetection } from "./energy-tube.js";
+import {
+  resolveIonFocusingSettings,
+  updateIonFocusing,
+} from "./ion-focusing.js";
+import { createFocusingHud, updateFocusingHud } from "./focusing-hud.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
 import {
   resolveIonSpawnSettings,
@@ -55,6 +60,7 @@ const energyTube = createEnergyTube(
   GAME_CONFIG.canvasWidth,
   GAME_CONFIG.canvasHeight,
 );
+const focusingSettings = resolveIonFocusingSettings(GAME_CONFIG, currentLevel);
 const camera = createCamera(
   GAME_CONFIG.camera,
   currentLevel,
@@ -67,6 +73,7 @@ const fieldHud = createFieldHud(
   document.querySelector("#field-hud"),
   gameState.player.poles,
 );
+const focusingHud = createFocusingHud(document.querySelector("#focus-hud"));
 let pixelRatio = 0;
 
 function handleKeyDown(event) {
@@ -153,11 +160,19 @@ function gameLoop(timestamp) {
     gameState.player,
     ionSpawnSettings,
   );
-  updateIonMovement(gameState.ions, deltaTime, ionSpawnSettings);
+  updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
+  updateIonMovement(
+    gameState.ions,
+    deltaTime,
+    ionSpawnSettings,
+    focusingSettings,
+    energyTube,
+  );
   updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
   updateIonTubeDetection(gameState.ions, energyTube);
   updateFieldHud(fieldHud, gameState.player.poles);
+  updateFocusingHud(focusingHud, gameState.ions);
   updateCamera(camera, deltaTime);
   render(
     context,

@@ -110,6 +110,40 @@ function createEnergyTubePreset(waypoints, overrides = {}) {
   });
 }
 
+function createIonFocusingPreset(overrides = {}) {
+  const {
+    captureRadius = 150,
+    minimumMagneticForce = 0.1,
+    minimumGuidanceAlignment = 0.15,
+    approachAcceleration = 100,
+    tubeFollowingStrength = 6,
+    tubeCenteringStrength = 10,
+    maximumTubeGuidanceAcceleration = 170,
+    guidanceDamping = 3.5,
+    approachTimeout = 5,
+    lostPathProgress = 0.96,
+    focusedBoundaryGrace = 3,
+    forwardSpeedRatio = 0.9,
+    minimumForwardSpeed = 28,
+  } = overrides;
+
+  return Object.freeze({
+    captureRadius,
+    minimumMagneticForce,
+    minimumGuidanceAlignment,
+    approachAcceleration,
+    tubeFollowingStrength,
+    tubeCenteringStrength,
+    maximumTubeGuidanceAcceleration,
+    guidanceDamping,
+    approachTimeout,
+    lostPathProgress,
+    focusedBoundaryGrace,
+    forwardSpeedRatio,
+    minimumForwardSpeed,
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -244,6 +278,60 @@ export const GAME_CONFIG = Object.freeze({
         [0.49, 0.73], [0.48, 0.78], [0.55, 0.82], [0.64, 0.87],
         [0.68, 0.93], [0.71, 0.97],
       ], { width: 30, entranceExitProximity: 28, animationSpeed: 36 }),
+    }),
+  }),
+  ionFocusing: Object.freeze({
+    levels: Object.freeze({
+      frozenPassage: createIonFocusingPreset({
+        captureRadius: 175,
+        minimumMagneticForce: 0.08,
+        minimumGuidanceAlignment: 0.12,
+        approachAcceleration: 125,
+        tubeFollowingStrength: 7,
+        tubeCenteringStrength: 12,
+        maximumTubeGuidanceAcceleration: 190,
+        guidanceDamping: 3,
+      }),
+      shiftingCurrents: createIonFocusingPreset({
+        captureRadius: 150,
+        minimumMagneticForce: 0.12,
+        minimumGuidanceAlignment: 0.18,
+        approachAcceleration: 100,
+        tubeFollowingStrength: 6,
+        tubeCenteringStrength: 10,
+        maximumTubeGuidanceAcceleration: 160,
+        guidanceDamping: 3.5,
+      }),
+      calvingFrontier: createIonFocusingPreset({
+        captureRadius: 125,
+        minimumMagneticForce: 0.18,
+        minimumGuidanceAlignment: 0.25,
+        approachAcceleration: 78,
+        tubeFollowingStrength: 5.2,
+        tubeCenteringStrength: 8,
+        maximumTubeGuidanceAcceleration: 135,
+        guidanceDamping: 4,
+      }),
+      pressureAbyss: createIonFocusingPreset({
+        captureRadius: 105,
+        minimumMagneticForce: 0.24,
+        minimumGuidanceAlignment: 0.32,
+        approachAcceleration: 58,
+        tubeFollowingStrength: 4.5,
+        tubeCenteringStrength: 6.5,
+        maximumTubeGuidanceAcceleration: 110,
+        guidanceDamping: 4.5,
+      }),
+      theLastIce: createIonFocusingPreset({
+        captureRadius: 90,
+        minimumMagneticForce: 0.3,
+        minimumGuidanceAlignment: 0.4,
+        approachAcceleration: 42,
+        tubeFollowingStrength: 3.8,
+        tubeCenteringStrength: 5.5,
+        maximumTubeGuidanceAcceleration: 90,
+        guidanceDamping: 5,
+      }),
     }),
   }),
   ionSpawning: Object.freeze({

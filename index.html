@@ -95,6 +95,29 @@
           <p class="field-hud__instructions">Polarity: <kbd>Q</kbd> NW · <kbd>W</kbd> NE · <kbd>E</kbd> SW · <kbd>R</kbd> SE</p>
           <p class="field-hud__instructions"><kbd>I</kbd> spawn ion · <kbd>M</kbd> force debug</p>
         </aside>
+        <aside class="focus-hud" id="focus-hud" aria-label="Ion focusing status">
+          <h2 class="focus-hud__title">ION FOCUS</h2>
+          <dl class="focus-hud__counts">
+            <div><dt>Active</dt><dd data-focus-total>0</dd></div>
+            <div><dt>Approaching</dt><dd data-focus-approaching>0</dd></div>
+            <div><dt>Focused</dt><dd data-focus-focused>0</dd></div>
+            <div><dt>Lost</dt><dd data-focus-lost>0</dd></div>
+          </dl>
+          <div class="focus-hud__success">
+            <span>Success</span>
+            <span data-focus-success>0%</span>
+          </div>
+          <div
+            class="focus-hud__meter"
+            data-focus-meter
+            role="progressbar"
+            aria-label="Ion focusing success"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            aria-valuetext="0% of active ions focused"
+          ><span class="focus-hud__meter-fill" data-focus-meter-fill></span></div>
+        </aside>
       </section>
       <p class="caption">The fjord is still. The expedition has yet to begin.</p>
     </main>

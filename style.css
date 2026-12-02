@@ -189,6 +189,77 @@ canvas {
   margin-top: 3px;
 }
 
+.focus-hud {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 14px;
+  width: min(190px, calc(100% - 28px));
+  padding: 10px 12px;
+  border: 1px solid rgb(153 214 225 / 34%);
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgb(5 20 33 / 92%), rgb(9 35 49 / 88%));
+  box-shadow: 0 8px 26px rgb(0 0 0 / 26%);
+  color: #e2f2f2;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.focus-hud__title {
+  margin: 0 0 7px;
+  color: #bce6e6;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.focus-hud__counts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  margin: 0;
+  color: #a9c7cd;
+  font-size: 0.65rem;
+}
+
+.focus-hud__counts div,
+.focus-hud__success {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.focus-hud__counts dd {
+  margin: 0;
+  color: #e2f2f2;
+  font-weight: 700;
+}
+
+.focus-hud__success {
+  margin-top: 7px;
+  color: #bce6e6;
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.focus-hud__meter {
+  display: block;
+  overflow: hidden;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 5px;
+  background: rgb(187 220 225 / 15%);
+}
+
+.focus-hud__meter-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #368ea9, #66e4e6);
+  transition: width 160ms ease-out;
+}
+
 kbd {
   padding: 1px 3px;
   border: 1px solid rgb(163 209 220 / 28%);
@@ -234,6 +305,13 @@ kbd {
 
   .field-hud__instructions + .field-hud__instructions {
     margin-top: 2px;
+  }
+
+  .focus-hud {
+    right: 8px;
+    bottom: 8px;
+    width: min(172px, calc(100% - 16px));
+    padding: 8px 9px;
   }
 }
 
@@ -298,5 +376,20 @@ kbd {
 
   .field-hud__instructions + .field-hud__instructions {
     margin-top: 1px;
+  }
+
+  .focus-hud {
+    width: 150px;
+    padding: 5px 7px;
+  }
+
+  .focus-hud__title {
+    margin-bottom: 4px;
+    font-size: 0.56rem;
+  }
+
+  .focus-hud__counts,
+  .focus-hud__success {
+    font-size: 0.52rem;
   }
 }

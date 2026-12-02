@@ -9,14 +9,29 @@ export function drawIon(context, ion) {
 
   context.save();
   context.lineCap = "round";
+  if (ion.focusState === "APPROACHING" && ion.tubeTarget) {
+    context.globalAlpha = 0.4;
+    context.setLineDash([3, 5]);
+    context.strokeStyle = "#b7fbff";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(ion.x, ion.y);
+    context.lineTo(ion.tubeTarget.x, ion.tubeTarget.y);
+    context.stroke();
+    context.setLineDash([]);
+  }
+
   context.strokeStyle = ion.color;
   for (let step = 0; step < ion.trail.length - 1; step += 1) {
     const olderIndex = (ion.trailIndex + step) % ion.trail.length;
     const newerIndex = (olderIndex + 1) % ion.trail.length;
     const older = ion.trail[olderIndex];
     const newer = ion.trail[newerIndex];
+    const focusTrailBoost = ion.focusState === "FOCUSED" ? 0.22 : 0;
+    const lostTrailOpacity = ion.focusState === "LOST" ? 0.55 : 1;
     context.globalAlpha = (step + 1) / ion.trail.length
-      * (0.28 + ion.magneticEffect * 0.2);
+      * (0.28 + ion.magneticEffect * 0.2 + focusTrailBoost)
+      * lostTrailOpacity;
     context.lineWidth = ion.radius * (
       0.3 - step / ion.trail.length * 0.2 + ion.magneticEffect * 0.08
     );
@@ -46,7 +61,7 @@ export function drawIon(context, ion) {
   context.fill();
 
   context.shadowColor = ion.color;
-  context.shadowBlur = ion.radius * 1.6;
+  context.shadowBlur = ion.radius * (ion.focusState === "FOCUSED" ? 2.2 : 1.6);
   context.fillStyle = ion.color;
   context.beginPath();
   context.arc(0, 0, coreRadius, 0, Math.PI * 2);
@@ -59,6 +74,42 @@ export function drawIon(context, ion) {
     context.beginPath();
     context.arc(0, 0, coreRadius + 2 + ion.magneticEffect * 2, 0, Math.PI * 2);
     context.stroke();
+  }
+
+  if (ion.focusState === "APPROACHING") {
+    context.globalAlpha = 0.82;
+    context.setLineDash([2, 3]);
+    context.strokeStyle = "#d6fbff";
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.arc(0, 0, coreRadius + 5, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+  } else if (ion.focusState === "ENTERING") {
+    context.globalAlpha = 0.95;
+    context.strokeStyle = "#f0ffff";
+    context.lineWidth = 1.8;
+    context.shadowColor = "#81f7ff";
+    context.shadowBlur = 9;
+    context.beginPath();
+    context.arc(0, 0, coreRadius + 5, 0, Math.PI * 2);
+    context.stroke();
+  } else if (ion.focusState === "FOCUSED") {
+    context.globalAlpha = 0.82;
+    context.strokeStyle = "#b3fbff";
+    context.lineWidth = 1.4;
+    context.beginPath();
+    context.arc(0, 0, coreRadius + 4, 0, Math.PI * 2);
+    context.stroke();
+  } else if (ion.focusState === "LOST") {
+    context.globalAlpha = 0.78;
+    context.setLineDash([3, 3]);
+    context.strokeStyle = "#ff9299";
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.arc(0, 0, coreRadius + 4, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
   }
 
   context.globalAlpha = 1;
