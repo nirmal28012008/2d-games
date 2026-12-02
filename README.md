@@ -8,7 +8,7 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `style.css` styles the responsive game frame and dark fjord-inspired page.
 - `js/config.js` contains canvas, frame timing, snowfall, and environment animation settings.
 - `js/camera.js` provides reusable camera creation, movement, zoom, bounds, smoothing, reset, and transform helpers.
-- `js/player.js` handles keyboard movement, channel collision bounds, and quadrupole-rig rendering.
+- `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, and floating ice.
 - `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, and player, plus animated water, fog, floating ice, and snow.
 - `js/main.js` connects the modules, handles movement keys, prepares the high-DPI canvas and level camera, and runs the animation loop.
@@ -20,7 +20,7 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 ## Verify the environment, camera, and controls
 
 1. Start the page with Live Server and confirm the canvas shows the layered, snow-covered fjord and winding water channel.
-2. Confirm the quadrupole rig is visible in the channel; use W/A/S/D or the arrow keys to move it. Diagonal speed is normalized, the rig accelerates and coasts to a stop, and it remains within the water route.
+2. Confirm the detailed quadrupole rig and its four pole units are visible in the channel; use W/A/S/D or the arrow keys to move it. Diagonal speed is normalized, the rig accelerates and coasts to a stop, and it remains within the water route.
 3. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
 4. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
 5. Open the browser developer tools Console and confirm there are no errors. The camera API is ready for future follow behavior, which is not enabled yet.

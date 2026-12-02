@@ -118,6 +118,13 @@ export function updatePlayer(player, pressedKeys, deltaTime, config) {
   updatePlayerCollisionBounds(player);
 }
 
+const POLE_LAYOUT = Object.freeze([
+  Object.freeze({ x: -1, y: -1 }),
+  Object.freeze({ x: 1, y: -1 }),
+  Object.freeze({ x: -1, y: 1 }),
+  Object.freeze({ x: 1, y: 1 }),
+]);
+
 function traceRoundRect(context, x, y, width, height, radius) {
   context.beginPath();
   context.moveTo(x + radius, y);
@@ -132,111 +139,244 @@ function traceRoundRect(context, x, y, width, height, radius) {
   context.closePath();
 }
 
-function drawPole(context, x, y) {
-  context.fillStyle = "rgba(2, 15, 27, 0.48)";
+function drawRigPlatform(context, player) {
+  const { width, height } = player;
+  const ice = context.createLinearGradient(0, -height * 0.5, 0, height * 0.5);
+  ice.addColorStop(0, "#e1f3ee");
+  ice.addColorStop(0.52, "#92c7d0");
+  ice.addColorStop(1, "#426d82");
+
+  context.fillStyle = "rgba(1, 13, 25, 0.5)";
   context.beginPath();
-  context.ellipse(x + 2, y + 3, 7, 6, 0, 0, Math.PI * 2);
+  context.ellipse(2, 6, width * 0.5, height * 0.39, 0, 0, Math.PI * 2);
   context.fill();
 
-  context.fillStyle = "#132f40";
+  context.beginPath();
+  context.moveTo(-width * 0.49, -height * 0.08);
+  context.lineTo(-width * 0.37, -height * 0.4);
+  context.lineTo(-width * 0.12, -height * 0.49);
+  context.lineTo(width * 0.17, -height * 0.43);
+  context.lineTo(width * 0.49, -height * 0.12);
+  context.lineTo(width * 0.4, height * 0.24);
+  context.lineTo(width * 0.15, height * 0.44);
+  context.lineTo(-width * 0.19, height * 0.42);
+  context.lineTo(-width * 0.47, height * 0.17);
+  context.closePath();
+  context.fillStyle = ice;
+  context.fill();
+  context.strokeStyle = "rgba(233, 250, 245, 0.9)";
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.beginPath();
+  context.moveTo(-width * 0.38, -height * 0.05);
+  context.lineTo(-width * 0.26, -height * 0.27);
+  context.lineTo(-width * 0.07, -height * 0.31);
+  context.lineTo(-width * 0.2, -height * 0.17);
+  context.lineTo(-width * 0.29, height * 0.02);
+  context.closePath();
+  context.fillStyle = "rgba(239, 251, 244, 0.62)";
+  context.fill();
+
+  context.strokeStyle = "rgba(30, 86, 108, 0.48)";
+  context.lineWidth = 1.5;
+  context.beginPath();
+  context.moveTo(width * 0.29, -height * 0.27);
+  context.lineTo(width * 0.2, -height * 0.1);
+  context.lineTo(width * 0.31, height * 0.02);
+  context.stroke();
+  context.beginPath();
+  context.moveTo(-width * 0.23, height * 0.31);
+  context.lineTo(-width * 0.06, height * 0.24);
+  context.lineTo(width * 0.03, height * 0.34);
+  context.stroke();
+}
+
+function drawMechanicalArms(context, player) {
+  const armX = player.width * 0.35;
+  const armY = player.height * 0.3;
+  const bodyX = player.width * 0.21;
+  const bodyY = player.height * 0.2;
+
+  context.lineCap = "round";
+  for (const pole of POLE_LAYOUT) {
+    const startX = pole.x * bodyX;
+    const startY = pole.y * bodyY;
+    const endX = pole.x * armX;
+    const endY = pole.y * armY;
+
+    context.strokeStyle = "#18384b";
+    context.lineWidth = 7;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.lineTo(endX, endY);
+    context.stroke();
+
+    context.strokeStyle = "#77aebb";
+    context.lineWidth = 3;
+    context.beginPath();
+    context.moveTo(startX, startY);
+    context.lineTo(endX, endY);
+    context.stroke();
+
+    context.fillStyle = "#d0e9e7";
+    context.beginPath();
+    context.arc(
+      startX + (endX - startX) * 0.58,
+      startY + (endY - startY) * 0.58,
+      2,
+      0,
+      Math.PI * 2,
+    );
+    context.fill();
+  }
+}
+
+function drawPole(context, x, y, index, time) {
+  const pulse = 0.7 + 0.3 * Math.sin(time * 3 + index * 1.4);
+  context.fillStyle = "rgba(2, 15, 27, 0.55)";
+  context.beginPath();
+  context.ellipse(x + 1, y + 3, 7, 6, 0, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = "#152f43";
   context.beginPath();
   context.arc(x, y, 7, 0, Math.PI * 2);
   context.fill();
-  context.strokeStyle = "#72c8d1";
-  context.lineWidth = 2;
+  context.strokeStyle = "#8abdc6";
+  context.lineWidth = 1.5;
   context.stroke();
 
-  context.fillStyle = "#bfe9e8";
-  context.fillRect(x - 2, y - 5, 4, 8);
-  context.fillStyle = "#6de0e0";
+  context.fillStyle = "#294e62";
+  context.fillRect(x - 2.5, y - 6, 5, 9);
+  context.strokeStyle = "#c5e8e7";
+  context.lineWidth = 1;
   context.beginPath();
-  context.arc(x, y - 5, 2.5, 0, Math.PI * 2);
-  context.fill();
-}
-
-export function renderPlayer(context, player) {
-  const { width, height } = player;
-  const horizontalPole = width * 0.34;
-  const verticalPole = height * 0.29;
-  const speed = Math.hypot(player.velocity.x, player.velocity.y);
+  context.arc(x, y - 4, 4.5, 0, Math.PI * 2);
+  context.stroke();
 
   context.save();
-  context.translate(player.x, player.y);
-  context.rotate(player.rotation);
-
-  context.fillStyle = "rgba(1, 13, 25, 0.42)";
+  context.globalAlpha = pulse;
+  context.shadowColor = "#62e9ed";
+  context.shadowBlur = 6;
+  context.fillStyle = "#68e5e8";
   context.beginPath();
-  context.ellipse(2, 7, width * 0.5, height * 0.35, 0, 0, Math.PI * 2);
+  context.arc(x, y - 4, 2.4, 0, Math.PI * 2);
   context.fill();
+  context.restore();
+}
 
-  context.beginPath();
-  context.moveTo(-width * 0.48, -height * 0.06);
-  context.lineTo(-width * 0.34, -height * 0.38);
-  context.lineTo(-width * 0.08, -height * 0.46);
-  context.lineTo(width * 0.2, -height * 0.38);
-  context.lineTo(width * 0.48, -height * 0.08);
-  context.lineTo(width * 0.37, height * 0.28);
-  context.lineTo(width * 0.1, height * 0.43);
-  context.lineTo(-width * 0.24, height * 0.37);
-  context.closePath();
-  context.fillStyle = "#8fc7ce";
+function drawRigBody(context, player) {
+  const { width, height } = player;
+  traceRoundRect(
+    context,
+    -width * 0.235,
+    -height * 0.24,
+    width * 0.47,
+    height * 0.5,
+    8,
+  );
+  const housing = context.createLinearGradient(0, -height * 0.24, 0, height * 0.26);
+  housing.addColorStop(0, "#315d70");
+  housing.addColorStop(0.45, "#19394e");
+  housing.addColorStop(1, "#10283b");
+  context.fillStyle = housing;
   context.fill();
-  context.strokeStyle = "rgba(224, 246, 239, 0.85)";
-  context.lineWidth = 2;
+  context.strokeStyle = "#8bbdc5";
+  context.lineWidth = 1.5;
   context.stroke();
-
-  context.beginPath();
-  context.moveTo(-width * 0.33, -height * 0.27);
-  context.lineTo(-width * 0.07, -height * 0.36);
-  context.lineTo(width * 0.2, -height * 0.27);
-  context.lineTo(width * 0.35, -height * 0.07);
-  context.lineTo(width * 0.17, height * 0.14);
-  context.lineTo(-width * 0.16, height * 0.16);
-  context.lineTo(-width * 0.38, -height * 0.02);
-  context.closePath();
-  context.fillStyle = "#d8eeea";
-  context.fill();
-
-  context.fillStyle = "rgba(86, 162, 177, 0.48)";
-  context.fillRect(-width * 0.36, height * 0.17, width * 0.72, 3);
-
-  for (let row = -1; row <= 1; row += 2) {
-    for (let column = -1; column <= 1; column += 2) {
-      drawPole(context, column * horizontalPole, row * verticalPole);
-    }
-  }
 
   traceRoundRect(
     context,
-    -width * 0.25,
-    -height * 0.22,
-    width * 0.5,
-    height * 0.47,
-    7,
+    -width * 0.17,
+    -height * 0.17,
+    width * 0.34,
+    height * 0.19,
+    4,
   );
-  context.fillStyle = "#173649";
+  context.fillStyle = "#102a3c";
   context.fill();
-  context.strokeStyle = "#5ba8b7";
-  context.lineWidth = 2;
+  context.strokeStyle = "rgba(106, 184, 197, 0.8)";
+  context.lineWidth = 1;
   context.stroke();
 
-  context.fillStyle = "#294e61";
-  context.fillRect(-width * 0.2, -height * 0.15, width * 0.4, height * 0.12);
-  context.fillStyle = "#6ee1df";
+  context.fillStyle = "#9ec8ca";
+  for (let vent = 0; vent < 3; vent += 1) {
+    context.fillRect(-width * 0.12 + vent * 7, height * 0.1, 4, 2);
+  }
+  context.strokeStyle = "#d3e6e2";
+  context.lineWidth = 1;
   context.beginPath();
-  context.arc(0, 0, 5, 0, Math.PI * 2);
+  context.moveTo(-width * 0.2, -height * 0.07);
+  context.lineTo(-width * 0.15, -height * 0.02);
+  context.moveTo(width * 0.2, -height * 0.07);
+  context.lineTo(width * 0.15, -height * 0.02);
+  context.stroke();
+
+  context.beginPath();
+  context.moveTo(-7, -height * 0.18);
+  context.lineTo(0, -height * 0.31);
+  context.lineTo(7, -height * 0.18);
+  context.closePath();
+  context.fillStyle = "#bddddc";
   context.fill();
+  context.strokeStyle = "#f0fbf4";
+  context.lineWidth = 1;
+  context.stroke();
+}
+
+function drawRigLights(context, player, time) {
+  const { width, height } = player;
+  const pulse = 0.72 + 0.28 * Math.sin(time * 4.2);
+
+  context.save();
+  context.globalAlpha = pulse;
+  context.shadowColor = "#52e0e8";
+  context.shadowBlur = 7;
+  context.fillStyle = "#76f1ed";
+  context.beginPath();
+  context.arc(0, height * 0.01, 3.5, 0, Math.PI * 2);
+  context.fill();
+
+  context.shadowBlur = 4;
+  context.fillStyle = "#5cd8e4";
+  for (let side = -1; side <= 1; side += 2) {
+    context.beginPath();
+    context.arc(side * width * 0.16, -height * 0.04, 2, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
+
   context.fillStyle = "#f4ca79";
-  context.fillRect(-width * 0.15, height * 0.09, 4, 3);
-  context.fillRect(width * 0.12, height * 0.09, 4, 3);
+  context.fillRect(-width * 0.13, height * 0.17, 3, 2.5);
+  context.fillRect(width * 0.1, height * 0.17, 3, 2.5);
+}
 
-  context.beginPath();
-  context.moveTo(-7, -height * 0.2);
-  context.lineTo(0, -height * 0.33);
-  context.lineTo(7, -height * 0.2);
-  context.strokeStyle = "#a9f3ed";
-  context.lineWidth = 2;
-  context.stroke();
+export function drawRig(context, player, time = 0) {
+  const { width, height } = player;
+  const horizontalPole = width * 0.36;
+  const verticalPole = height * 0.31;
+  const bob = Math.sin(time * 1.8) * 1.25;
+  const speed = Math.hypot(player.velocity.x, player.velocity.y);
+
+  context.save();
+  context.translate(player.x, player.y + bob);
+  context.rotate(player.rotation + Math.sin(time * 0.9) * 0.008);
+
+  drawRigPlatform(context, player);
+  drawMechanicalArms(context, player);
+  for (let index = 0; index < POLE_LAYOUT.length; index += 1) {
+    const pole = POLE_LAYOUT[index];
+    drawPole(
+      context,
+      pole.x * horizontalPole,
+      pole.y * verticalPole,
+      index,
+      time,
+    );
+  }
+  drawRigBody(context, player);
+  drawRigLights(context, player, time);
 
   if (speed > 1) {
     context.globalAlpha = Math.min(speed / player.maxSpeed, 1) * 0.75;
@@ -249,6 +389,5 @@ export function renderPlayer(context, player) {
     context.lineTo(width * 0.12, height * 0.55);
     context.stroke();
   }
-
   context.restore();
 }
