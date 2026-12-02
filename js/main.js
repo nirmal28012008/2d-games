@@ -8,6 +8,12 @@ import {
   updatePoleFields,
 } from "./magnetic-fields.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
+import {
+  resolveIonSpawnSettings,
+  spawnIon,
+  updateIonSpawning,
+  updateIonVisuals,
+} from "./ions.js";
 import { isPlayerMovementKey, updatePlayer } from "./player.js";
 import { createInitialState } from "./state.js";
 
@@ -39,6 +45,7 @@ if (!context) {
 
 const currentLevel = "frozenPassage";
 const gameState = createInitialState(GAME_CONFIG, currentLevel);
+const ionSpawnSettings = resolveIonSpawnSettings(GAME_CONFIG, currentLevel);
 const camera = createCamera(
   GAME_CONFIG.camera,
   currentLevel,
@@ -62,6 +69,11 @@ function handleKeyDown(event) {
   }
 
   if (event.repeat) {
+    return;
+  }
+
+  if (event.code === "KeyI") {
+    spawnIon(gameState, ionSpawnSettings);
     return;
   }
 
@@ -122,6 +134,8 @@ function gameLoop(timestamp) {
     deltaTime,
     GAME_CONFIG.magneticFields,
   );
+  updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
+  updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
   updateFieldHud(fieldHud, gameState.player.poles);
   updateCamera(camera, deltaTime);
   render(context, gameState, GAME_CONFIG, scene, camera);

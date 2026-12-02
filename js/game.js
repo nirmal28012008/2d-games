@@ -1,4 +1,5 @@
 import { applyCameraTransform } from "./camera.js";
+import { drawIon } from "./ion-renderer.js";
 import { drawRig } from "./player.js";
 
 function polygon(context, points, fillStyle) {
@@ -416,6 +417,9 @@ export function render(context, state, config, scene, camera) {
   context.drawImage(scene.world, 0, 0, width, height);
   drawWaterHighlights(context, width, height, state.environmentTime, config.waterHighlightSpeed);
   drawAtmosphere(context, width, height, state.environmentTime, config.fogDriftSpeed);
+  for (const ion of state.ions) {
+    drawIon(context, ion);
+  }
   for (const floe of state.floatingIce) {
     drawFloatingIce(context, floe, state.environmentTime);
   }

@@ -28,6 +28,25 @@ function createLevelPlayerPreset() {
   });
 }
 
+function createIonSpawnPreset(points, overrides = {}) {
+  const {
+    maximumActiveIons = 30,
+    spawnInterval = 2,
+    positiveSpawnRatio = 0.5,
+    spawnSpreadX = 12,
+    spawnSpreadY = 8,
+  } = overrides;
+
+  return Object.freeze({
+    maximumActiveIons,
+    spawnInterval,
+    positiveSpawnRatio,
+    spawnSpreadX,
+    spawnSpreadY,
+    spawnPoints: Object.freeze(points.map(([x, y]) => Object.freeze({ x, y }))),
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -123,6 +142,43 @@ export const GAME_CONFIG = Object.freeze({
         y: 1,
       }),
     ]),
+  }),
+  ionSpawning: Object.freeze({
+    minimumRadius: 4,
+    maximumRadius: 7,
+    pulseSpeed: 3.6,
+    chargeVisuals: Object.freeze({
+      positive: Object.freeze({
+        color: "#ffb64d",
+        glowRgb: "255, 160, 47",
+      }),
+      negative: Object.freeze({
+        color: "#5fe1ff",
+        glowRgb: "55, 195, 255",
+      }),
+    }),
+    levels: Object.freeze({
+      frozenPassage: createIonSpawnPreset([
+        [0.52, 0.42], [0.56, 0.48], [0.52, 0.59],
+        [0.49, 0.7], [0.59, 0.82], [0.67, 0.91],
+      ]),
+      shiftingCurrents: createIonSpawnPreset([
+        [0.53, 0.42], [0.56, 0.47], [0.54, 0.58],
+        [0.46, 0.69], [0.62, 0.81], [0.66, 0.91],
+      ]),
+      calvingFrontier: createIonSpawnPreset([
+        [0.52, 0.42], [0.54, 0.49], [0.51, 0.6],
+        [0.52, 0.71], [0.64, 0.83], [0.67, 0.92],
+      ]),
+      pressureAbyss: createIonSpawnPreset([
+        [0.53, 0.42], [0.56, 0.48], [0.5, 0.59],
+        [0.48, 0.7], [0.62, 0.82], [0.66, 0.92],
+      ]),
+      theLastIce: createIonSpawnPreset([
+        [0.52, 0.42], [0.55, 0.48], [0.49, 0.6],
+        [0.53, 0.71], [0.65, 0.83], [0.67, 0.92],
+      ]),
+    }),
   }),
   title: "Fjordbound",
 });
