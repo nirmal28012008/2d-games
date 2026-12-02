@@ -1,3 +1,5 @@
+import { getPressureRedlineState } from "./pressure-failure.js";
+
 function requiredElement(root, selector) {
   const element = root.querySelector(selector);
   if (!element) {
@@ -6,11 +8,15 @@ function requiredElement(root, selector) {
   return element;
 }
 
-export function getPressureState(percentage) {
-  if (percentage >= 90) {
+export function getPressureState(percentage, failureSettings) {
+  const redlineState = getPressureRedlineState(percentage, failureSettings);
+  if (redlineState === "REDLINE_BREACH") {
+    return "redline";
+  }
+  if (redlineState === "CRITICAL") {
     return "critical";
   }
-  if (percentage >= 70) {
+  if (redlineState === "DANGER") {
     return "danger";
   }
   if (percentage >= 40) {
@@ -20,6 +26,9 @@ export function getPressureState(percentage) {
 }
 
 function getWarningText(pressureState) {
+  if (pressureState === "redline") {
+    return "REDLINE BREACH";
+  }
   if (pressureState === "critical") {
     return "CRITICAL PRESSURE";
   }
@@ -41,19 +50,26 @@ export function createPressureHud(root) {
     throw new Error('Required pressure HUD "#pressure-hud" was not found.');
   }
 
+  const frame = root.closest(".game-frame");
+  if (!frame) {
+    throw new Error('Pressure HUD must be inside the ".game-frame" element.');
+  }
+
   const hud = {
     root,
+    frame,
     current: requiredElement(root, "[data-pressure-current]"),
     maximum: requiredElement(root, "[data-pressure-maximum]"),
     percentage: requiredElement(root, "[data-pressure-percent]"),
     warning: requiredElement(root, "[data-pressure-warning-text]"),
     meter: requiredElement(root, "[data-pressure-meter]"),
     fill: requiredElement(root, "[data-pressure-fill]"),
+    previousRedlineState: null,
   };
   return hud;
 }
 
-export function updatePressureHud(hud, state) {
+export function updatePressureHud(hud, state, failureSettings) {
   const { pressure, maxPressure } = state;
   if (!Number.isFinite(pressure) || !Number.isFinite(maxPressure) || maxPressure <= 0) {
     throw new RangeError("Pressure HUD requires a finite pressure and positive maximum.");
@@ -61,7 +77,8 @@ export function updatePressureHud(hud, state) {
 
   const boundedPressure = Math.min(maxPressure, Math.max(0, pressure));
   const percentage = boundedPressure / maxPressure * 100;
-  const pressureState = getPressureState(percentage);
+  const redlineState = getPressureRedlineState(percentage, failureSettings);
+  const pressureState = getPressureState(percentage, failureSettings);
   const currentText = boundedPressure.toFixed(1);
   const maximumText = formatMaximum(maxPressure);
   const percentageText = `${percentage.toFixed(1)}%`;
@@ -69,6 +86,12 @@ export function updatePressureHud(hud, state) {
 
   if (hud.root.dataset.pressureState !== pressureState) {
     hud.root.dataset.pressureState = pressureState;
+  }
+  if (hud.root.dataset.redlineState !== redlineState) {
+    hud.root.dataset.redlineState = redlineState;
+  }
+  if (hud.frame.dataset.pressureAlert !== redlineState) {
+    hud.frame.dataset.pressureAlert = redlineState;
   }
   if (hud.current.textContent !== currentText) {
     hud.current.textContent = currentText;
@@ -93,4 +116,20 @@ export function updatePressureHud(hud, state) {
   if (hud.meter.getAttribute("aria-valuetext") !== accessibleText) {
     hud.meter.setAttribute("aria-valuetext", accessibleText);
   }
+
+  const enteredCritical = (
+    redlineState === "CRITICAL" || redlineState === "REDLINE_BREACH"
+  ) && hud.previousRedlineState !== "CRITICAL"
+    && hud.previousRedlineState !== "REDLINE_BREACH";
+  if (enteredCritical && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("fjordbound:pressure-critical", {
+      detail: {
+        pressure: boundedPressure,
+        maxPressure,
+        percentage,
+        pressureState: redlineState,
+      },
+    }));
+  }
+  hud.previousRedlineState = redlineState;
 }

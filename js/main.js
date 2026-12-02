@@ -5,6 +5,10 @@ import {
   resolveCentralPressureSettings,
   updateCentralPressure,
 } from "./central-pressure.js";
+import {
+  resolvePressureFailureSettings,
+  updatePressureFailure,
+} from "./pressure-failure.js";
 import { createBackground, render, update } from "./game.js";
 import {
   activatePole,
@@ -68,6 +72,7 @@ const energyTube = createEnergyTube(
 );
 const focusingSettings = resolveIonFocusingSettings(GAME_CONFIG, currentLevel);
 const pressureSettings = resolveCentralPressureSettings(GAME_CONFIG, currentLevel);
+const pressureFailureSettings = resolvePressureFailureSettings(GAME_CONFIG, currentLevel);
 const camera = createCamera(
   GAME_CONFIG.camera,
   currentLevel,
@@ -85,9 +90,20 @@ const focusingHud = createFocusingHud(
   gameState.player.poles,
 );
 const pressureHud = createPressureHud(document.querySelector("#pressure-hud"));
+const failureOverlay = document.querySelector("#failure-overlay");
+if (!failureOverlay) {
+  throw new Error('Required failure overlay "#failure-overlay" was not found.');
+}
 let pixelRatio = 0;
 
 function handleKeyDown(event) {
+  if (gameState.gameOver) {
+    if (event.code.startsWith("Arrow")) {
+      event.preventDefault();
+    }
+    return;
+  }
+
   if (isPlayerMovementKey(event.code)) {
     pressedKeys.add(event.code);
     if (event.code.startsWith("Arrow")) {
@@ -147,6 +163,16 @@ function clearPressedKeys() {
   pressedKeys.clear();
 }
 
+function updateFailureOverlay() {
+  const visible = gameState.gameOver
+    && gameState.failureSequenceElapsed >= pressureFailureSettings.failureMessageDelay;
+  const visibleValue = String(visible);
+  if (failureOverlay.dataset.visible !== visibleValue) {
+    failureOverlay.dataset.visible = visibleValue;
+    failureOverlay.setAttribute("aria-hidden", String(!visible));
+  }
+}
+
 function resizeCanvas() {
   const nextPixelRatio = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.maxDevicePixelRatio);
   if (nextPixelRatio === pixelRatio) {
@@ -169,41 +195,51 @@ function gameLoop(timestamp) {
     : Math.min((timestamp - previousTimestamp) / 1000, GAME_CONFIG.maxDeltaTime);
   previousTimestamp = timestamp;
 
-  update(gameState, deltaTime, GAME_CONFIG);
-  updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
-  updatePoleFields(
-    gameState.player.poles,
-    deltaTime,
-    GAME_CONFIG.magneticFields,
-  );
-  calculateMagneticForces(
-    gameState.ions,
-    gameState.player,
-    ionSpawnSettings,
-  );
-  updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
-  updateIonMovement(
-    gameState.ions,
-    deltaTime,
-    ionSpawnSettings,
-    focusingSettings,
-    energyTube,
-  );
-  updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
-  updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
-  updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
-  updateIonTubeDetection(gameState.ions, energyTube);
-  updateCentralPressure(
-    gameState,
-    energyTube,
-    deltaTime,
-    pressureSettings,
-    ionSpawnSettings.maximumMagneticForce,
-  );
-  updateFieldHud(fieldHud, gameState.player.poles);
-  updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
-  updatePressureHud(pressureHud, gameState);
-  updateCamera(camera, deltaTime);
+  if (gameState.gameOver) {
+    updatePressureFailure(gameState, deltaTime, pressureFailureSettings);
+  } else {
+    update(gameState, deltaTime, GAME_CONFIG);
+    updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
+    updatePoleFields(
+      gameState.player.poles,
+      deltaTime,
+      GAME_CONFIG.magneticFields,
+    );
+    calculateMagneticForces(
+      gameState.ions,
+      gameState.player,
+      ionSpawnSettings,
+    );
+    updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
+    updateIonMovement(
+      gameState.ions,
+      deltaTime,
+      ionSpawnSettings,
+      focusingSettings,
+      energyTube,
+    );
+    updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
+    updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
+    updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
+    updateIonTubeDetection(gameState.ions, energyTube);
+    updateCentralPressure(
+      gameState,
+      energyTube,
+      deltaTime,
+      pressureSettings,
+      ionSpawnSettings.maximumMagneticForce,
+    );
+    updateFieldHud(fieldHud, gameState.player.poles);
+    updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
+    updateCamera(camera, deltaTime);
+
+    if (updatePressureFailure(gameState, deltaTime, pressureFailureSettings)) {
+      clearPressedKeys();
+    }
+  }
+
+  updatePressureHud(pressureHud, gameState, pressureFailureSettings);
+  updateFailureOverlay();
   render(
     context,
     gameState,
@@ -212,6 +248,7 @@ function gameLoop(timestamp) {
     camera,
     ionSpawnSettings,
     energyTube,
+    pressureFailureSettings,
   );
   window.requestAnimationFrame(gameLoop);
 }

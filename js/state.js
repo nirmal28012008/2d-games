@@ -56,6 +56,7 @@ export function createInitialState(config = GAME_CONFIG, level = "frozenPassage"
     gameStarted: false,
     gameOver: false,
     gameWon: false,
+    failureSequenceElapsed: 0,
     score: 0,
     pressure: pressurePreset ? pressurePreset.basePressure : 0,
     maxPressure: pressurePreset ? pressurePreset.maximumPressure : 100,

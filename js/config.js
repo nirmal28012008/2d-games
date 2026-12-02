@@ -194,6 +194,30 @@ function createCentralPressurePreset(overrides = {}) {
   });
 }
 
+function createPressureFailurePreset() {
+  const dangerThresholdPercent = 70;
+  const criticalThresholdPercent = 90;
+  const redlineThresholdPercent = 100;
+  const failureFlashDuration = 0.48;
+  const failureShakeDuration = 0.62;
+  const failureMessageDelay = 0.58;
+
+  return Object.freeze({
+    dangerThresholdPercent,
+    criticalThresholdPercent,
+    redlineThresholdPercent,
+    failureFlashDuration,
+    failureShakeDuration,
+    failureMessageDelay,
+    failureSequenceDuration: Math.max(
+      failureFlashDuration,
+      failureShakeDuration,
+      failureMessageDelay,
+    ),
+    screenShakeAmplitude: 7,
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -446,6 +470,15 @@ export const GAME_CONFIG = Object.freeze({
         maximumPressureRiseRate: 9.5,
         maximumPressureRecoveryRate: 1.8,
       }),
+    }),
+  }),
+  pressureFailure: Object.freeze({
+    levels: Object.freeze({
+      frozenPassage: createPressureFailurePreset(),
+      shiftingCurrents: createPressureFailurePreset(),
+      calvingFrontier: createPressureFailurePreset(),
+      pressureAbyss: createPressureFailurePreset(),
+      theLastIce: createPressureFailurePreset(),
     }),
   }),
   ionSpawning: Object.freeze({

@@ -95,7 +95,7 @@
           <p class="field-hud__instructions">Polarity: <kbd>Q</kbd> NW · <kbd>W</kbd> NE · <kbd>E</kbd> SW · <kbd>R</kbd> SE</p>
           <p class="field-hud__instructions"><kbd>I</kbd> spawn ion · <kbd>M</kbd> force · <kbd>C</kbd> collision · <kbd>P</kbd> pressure debug</p>
         </aside>
-        <aside class="pressure-hud" id="pressure-hud" data-pressure-state="stable" aria-label="Central pressure monitoring">
+        <aside class="pressure-hud" id="pressure-hud" data-pressure-state="stable" data-redline-state="NORMAL" aria-label="Central pressure monitoring">
           <div class="pressure-hud__header">
             <h2 class="pressure-hud__title">CENTRAL PRESSURE</h2>
             <p class="pressure-hud__warning" data-pressure-warning role="status" aria-live="polite" aria-atomic="true">
@@ -165,6 +165,21 @@
             </ul>
           </div>
         </aside>
+        <div
+          class="failure-overlay"
+          id="failure-overlay"
+          data-visible="false"
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+          aria-hidden="true"
+        >
+          <div class="failure-overlay__panel">
+            <p class="failure-overlay__eyebrow">CONTAINMENT FAILURE</p>
+            <h2>PRESSURE REDLINE BREACH</h2>
+            <p>Quadrupole stabilization lost.</p>
+          </div>
+        </div>
       </section>
       <p class="caption">The fjord is still. The expedition has yet to begin.</p>
     </main>

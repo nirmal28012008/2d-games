@@ -265,9 +265,13 @@ function drawRigBody(context, player) {
   context.stroke();
 }
 
-function drawRigLights(context, player, time) {
+function drawRigLights(context, player, time, failureFlicker) {
   const { width, height } = player;
-  const pulse = 0.72 + 0.28 * Math.sin(time * 4.2);
+  const normalPulse = 0.72 + 0.28 * Math.sin(time * 4.2);
+  const failurePulse = Math.sin(time * 47) > 0 ? 1 : 0.12;
+  const pulse = normalPulse * (
+    1 - failureFlicker + failureFlicker * failurePulse
+  );
 
   context.save();
   context.globalAlpha = pulse;
@@ -285,14 +289,19 @@ function drawRigLights(context, player, time) {
     context.arc(side * width * 0.16, -height * 0.04, 2, 0, Math.PI * 2);
     context.fill();
   }
-  context.restore();
-
   context.fillStyle = "#f4ca79";
   context.fillRect(-width * 0.13, height * 0.17, 3, 2.5);
   context.fillRect(width * 0.1, height * 0.17, 3, 2.5);
+  context.restore();
 }
 
-export function drawRig(context, player, time, magneticConfig) {
+export function drawRig(
+  context,
+  player,
+  time,
+  magneticConfig,
+  failureFlicker = 0,
+) {
   const { width, height } = player;
   const bob = Math.sin(time * 1.8) * 1.25;
   const speed = Math.hypot(player.velocity.x, player.velocity.y);
@@ -310,7 +319,7 @@ export function drawRig(context, player, time, magneticConfig) {
     drawPole(context, player.poles[index], index, time);
   }
   drawRigBody(context, player);
-  drawRigLights(context, player, time);
+  drawRigLights(context, player, time, failureFlicker);
 
   if (speed > 1) {
     context.globalAlpha = Math.min(speed / player.maxSpeed, 1) * 0.75;

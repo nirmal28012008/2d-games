@@ -6,6 +6,10 @@ import { drawPressureDebug } from "./pressure-debug-renderer.js";
 import { drawEnergyTube } from "./energy-tube.js";
 import { drawRig } from "./player.js";
 
+const REDUCED_MOTION = typeof window !== "undefined"
+  && typeof window.matchMedia === "function"
+  && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function polygon(context, points, fillStyle) {
   context.beginPath();
   context.moveTo(points[0][0], points[0][1]);
@@ -419,9 +423,28 @@ export function render(
   camera,
   magneticConfig = config.magneticInteraction.levels.frozenPassage,
   energyTube,
+  failureSettings = config.pressureFailure.levels.frozenPassage,
 ) {
   const { canvasWidth: width, canvasHeight: height } = config;
   context.clearRect(0, 0, width, height);
+  context.save();
+
+  const failureElapsed = state.failureSequenceElapsed;
+  let failureFlicker = 0;
+  if (state.gameOver && !REDUCED_MOTION) {
+    if (failureElapsed < failureSettings.failureShakeDuration) {
+      const shakeProgress = 1 - failureElapsed / failureSettings.failureShakeDuration;
+      const shake = failureSettings.screenShakeAmplitude * shakeProgress;
+      context.translate(
+        Math.sin(failureElapsed * 79) * shake,
+        Math.cos(failureElapsed * 63) * shake * 0.65,
+      );
+    }
+    if (failureElapsed < failureSettings.failureFlashDuration) {
+      failureFlicker = 1 - failureElapsed / failureSettings.failureFlashDuration;
+    }
+  }
+
   context.drawImage(scene.background, 0, 0, width, height);
 
   context.save();
@@ -449,7 +472,14 @@ export function render(
   for (const floe of state.floatingIce) {
     drawFloatingIce(context, floe, state.environmentTime);
   }
-  drawRig(context, state.player, state.environmentTime, config.magneticFields);
+  const rigTime = state.environmentTime + failureElapsed * 20;
+  drawRig(
+    context,
+    state.player,
+    rigTime,
+    config.magneticFields,
+    failureFlicker,
+  );
   if (state.magneticDebugMode) {
     drawMagneticDebug(context, state.ions, magneticConfig);
   }
@@ -469,4 +499,12 @@ export function render(
   if (state.pressureDebugMode) {
     drawPressureDebug(context, state, config);
   }
+
+  if (state.gameOver && failureElapsed < failureSettings.failureFlashDuration) {
+    const flashProgress = 1 - failureElapsed / failureSettings.failureFlashDuration;
+    const flashPulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(failureElapsed * 52));
+    context.fillStyle = `rgba(205, 24, 43, ${flashProgress * flashPulse * 0.2})`;
+    context.fillRect(0, 0, width, height);
+  }
+  context.restore();
 }
