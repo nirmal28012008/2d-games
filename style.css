@@ -358,6 +358,194 @@ canvas {
   font-weight: 700;
 }
 
+.mission-hud {
+  position: absolute;
+  z-index: 1;
+  bottom: 14px;
+  left: 14px;
+  width: min(320px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  overflow: auto;
+  padding: 11px 12px;
+  border: 1px solid rgb(153 214 225 / 34%);
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgb(5 20 33 / 94%), rgb(9 35 49 / 92%));
+  box-shadow: 0 8px 26px rgb(0 0 0 / 28%);
+  color: #e2f2f2;
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: rgb(112 163 177 / 55%) transparent;
+  scrollbar-width: thin;
+  pointer-events: none;
+}
+
+.mission-hud__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mission-hud__eyebrow,
+.mission-hud__difficulty,
+.mission-hud__status {
+  margin: 0;
+  color: #91b4bf;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mission-hud__level {
+  margin: 2px 0;
+  color: #e4f6f5;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.mission-hud__difficulty {
+  color: #76d3df;
+  font-size: 0.54rem;
+}
+
+.mission-hud__clock {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  color: #91b4bf;
+  font-size: 0.53rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.mission-hud__clock strong {
+  color: #eaf8f5;
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+}
+
+.mission-hud__warning {
+  min-height: 0.75rem;
+  margin: 6px 0 2px;
+  color: #f0d16d;
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.mission-hud__status {
+  margin-bottom: 5px;
+  color: #a7dce0;
+}
+
+.mission-hud[data-time-warning="urgent"] .mission-hud__clock strong,
+.mission-hud[data-time-warning="urgent"] .mission-hud__warning {
+  color: #ffb56e;
+}
+
+.mission-hud[data-time-warning="final"] .mission-hud__clock strong,
+.mission-hud[data-time-warning="final"] .mission-hud__warning {
+  color: #ff8587;
+}
+
+.mission-hud[data-mission-state="paused"] {
+  border-color: #e7c96d;
+}
+
+.mission-hud[data-mission-state="complete"] {
+  border-color: #6ed6ad;
+}
+
+.mission-hud__objectives {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission-hud__objective {
+  padding-top: 5px;
+  border-top: 1px solid rgb(156 205 216 / 14%);
+}
+
+.mission-hud__objective-heading,
+.mission-hud__progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mission-hud__objective-title {
+  color: #dcefee;
+  font-size: 0.63rem;
+  font-weight: 700;
+}
+
+.mission-hud__objective-state {
+  flex: 0 0 auto;
+  color: #91aab3;
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.mission-hud__objective-description {
+  margin: 2px 0 4px;
+  color: #9eb8bf;
+  font-size: 0.54rem;
+  line-height: 1.3;
+}
+
+.mission-hud__progress-row {
+  justify-content: flex-start;
+}
+
+.mission-hud__progress-track {
+  display: block;
+  flex: 1 1 auto;
+  overflow: hidden;
+  height: 4px;
+  border-radius: 4px;
+  background: rgb(187 220 225 / 14%);
+}
+
+.mission-hud__progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #368ea9, #66e4e6);
+  transition: width 180ms ease-out, background-color 250ms ease;
+}
+
+.mission-hud__progress-value {
+  min-width: 76px;
+  color: #aec8cd;
+  font-size: 0.52rem;
+  text-align: right;
+}
+
+.mission-hud__reward {
+  display: block;
+  margin-top: 3px;
+  color: #e8c879;
+  font-size: 0.47rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+}
+
+.mission-hud__objective.is-complete .mission-hud__objective-title,
+.mission-hud__objective.is-complete .mission-hud__objective-state {
+  color: #8de0b4;
+}
+
+.mission-hud__objective.is-complete .mission-hud__progress-fill {
+  background: linear-gradient(90deg, #3fae91, #8de0b4);
+}
+
 .pressure-hud__header,
 .pressure-hud__reading {
   display: flex;
@@ -850,6 +1038,10 @@ kbd {
     padding: 7px 9px;
   }
 
+  .mission-hud {
+    padding: 7px 9px;
+  }
+
   .route-hud__title,
   .route-hud__status,
   .route-hud__status strong,
@@ -883,6 +1075,7 @@ kbd {
   .field-hud,
   .pressure-hud,
   .route-hud,
+  .mission-hud,
   .focus-hud {
     position: relative;
     inset: auto;
@@ -906,6 +1099,13 @@ kbd {
   }
 
   .route-hud {
+    padding: 10px 12px;
+    box-shadow: none;
+  }
+
+  .mission-hud {
+    max-height: none;
+    overflow: visible;
     padding: 10px 12px;
     box-shadow: none;
   }

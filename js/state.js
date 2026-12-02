@@ -53,16 +53,22 @@ export function createInitialState(config = GAME_CONFIG, level = "frozenPassage"
   const pressurePreset = config.centralPressure
     ? config.centralPressure.levels[level]
     : null;
+  const missionPreset = config.missions
+    ? config.missions.levels[level]
+    : null;
 
   return {
     gameStarted: false,
+    gamePaused: false,
     gameOver: false,
     gameWon: false,
+    gameOverReason: "",
     failureSequenceElapsed: 0,
     score: 0,
     pressure: pressurePreset ? pressurePreset.basePressure : 0,
     maxPressure: pressurePreset ? pressurePreset.maximumPressure : 100,
-    timeRemaining: 180,
+    timeRemaining: missionPreset ? missionPreset.duration : 180,
+    mission: null,
     ions: [],
     magneticDebugMode: false,
     collisionDebugMode: false,

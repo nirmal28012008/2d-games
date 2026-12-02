@@ -1,6 +1,6 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable energy tube, central pressure simulation, an animated pressure HUD, a one-shot redline failure sequence, and drifting iceberg obstacles. Icebergs collide with the rig and ions, obstruct individual tube segments, stall focused ions, and add pressure while the route is blocked. Level progression is not implemented.
+Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable energy tube, central pressure simulation, a mission timer and objective HUD, a one-shot redline failure sequence, and drifting iceberg obstacles. Icebergs collide with the rig and ions, obstruct individual tube segments, stall focused ions, and add pressure while the route is blocked. Five mission presets are configured; level selection and progression are not implemented.
 
 ## Project files
 
@@ -21,6 +21,8 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/central-pressure.js` calculates pressure-rate contributions from unfocused and lost ions, magnetic instability, tube congestion, stalled ions, blocked segments, and focusing recovery.
 - `js/pressure-failure.js` resolves the selected pressure thresholds and triggers the terminal redline state once.
 - `js/pressure-hud.js` presents the live pressure value, percentage, warning state, and animated gauge in screen space.
+- `js/missions.js` configures the five mission presets, manages countdown/pause state, tracks unique objective events, evaluates completion, and triggers timeout failure.
+- `js/mission-hud.js` renders the active mission, timer warnings, and objective progress in screen space.
 - `js/pressure-debug-renderer.js` displays the pressure-source breakdown and current pressure in screen space while pressure debugging is enabled.
 - `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
 - `js/focusing-hud.js` displays active, approaching, focused, and lost ion counts with the current focusing success percentage.
@@ -64,3 +66,13 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 24. At 100%, verify the one-shot redline sequence, brief shake and machine-light flicker, then the persistent failure message. Player controls and ion updates stop, while the scene continues rendering.
 25. No audio engine is present. A future audio module can subscribe to the `fjordbound:pressure-critical` window event; it fires once when pressure enters the critical range.
 26. Open the browser developer tools Console and confirm there are no errors. Level progression and victory conditions are not implemented.
+
+## Verify the mission timer and objectives
+
+1. Start the page with Live Server. The Frozen Passage mission HUD should show the `03:00` timer, Beginner difficulty, and its configured objectives.
+2. Move the rig or interact with the simulation. The timer should start counting down on the first gameplay update; it should remain stopped while the page is paused with `Esc`.
+3. Resume with `Esc` and confirm the countdown continues. At 60, 30, and 10 seconds, the HUD should show each warning once.
+4. Focus ions and observe the objective counts. Focused-ion and obstruction progress should persist after the associated entity is removed; route-clearing progress should count a segment once.
+5. To verify timeout and the failure overlay quickly, temporarily reduce the selected mission's `duration` in `js/config.js` and reload. The timer should stop at zero, gameplay should freeze, and the overlay should report `TIME EXPIRED`.
+6. To load another preset for local testing, change `currentLevel` in `js/main.js` to `shiftingCurrents`, `calvingFrontier`, `pressureAbyss`, or `theLastIce`; each preset supplies its own duration, difficulty, and objectives.
+7. Confirm a pressure redline still uses the existing failure sequence and displays `PRESSURE REDLINE BREACH`. Mission completion stops the simulation and timer and marks the mission `COMPLETE`; no level transition or victory screen is included.

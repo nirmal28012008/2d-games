@@ -266,6 +266,36 @@ function createRouteObstructionPreset(overrides = {}) {
   });
 }
 
+function createMissionObjective(
+  id,
+  title,
+  description,
+  type,
+  target,
+  metric = null,
+  bonusReward = 0,
+) {
+  return Object.freeze({
+    id,
+    title,
+    description,
+    type,
+    target,
+    mandatory: true,
+    ...(metric ? { metric } : {}),
+    ...(bonusReward > 0 ? { bonusReward } : {}),
+  });
+}
+
+function createMissionPreset(name, difficulty, duration, objectives) {
+  return Object.freeze({
+    name,
+    difficulty,
+    duration,
+    objectives: Object.freeze(objectives),
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -648,6 +678,155 @@ export const GAME_CONFIG = Object.freeze({
         stopBuffer: 2.5,
         stopTriggerDistance: 1.5,
       }),
+    }),
+  }),
+  missions: Object.freeze({
+    warningThresholds: Object.freeze([60, 30, 10]),
+    levels: Object.freeze({
+      frozenPassage: createMissionPreset("Frozen Passage", "Beginner", 180, [
+        createMissionObjective(
+          "focus-ions",
+          "Focus 10 ions",
+          "Successfully guide ten ions into the energy tube.",
+          "count",
+          10,
+          "focusedIons",
+          100,
+        ),
+        createMissionObjective(
+          "pressure-limit",
+          "Keep pressure below 70%",
+          "Keep peak central pressure under the safe limit.",
+          "pressure-limit",
+          70,
+          null,
+        ),
+        createMissionObjective(
+          "mission-deadline",
+          "Complete before time runs out",
+          "Finish every objective before the countdown expires.",
+          "deadline",
+          180,
+          null,
+        ),
+      ]),
+      shiftingCurrents: createMissionPreset("Shifting Currents", "Easy–Medium", 200, [
+        createMissionObjective(
+          "focus-ions",
+          "Focus 20 ions",
+          "Successfully guide twenty ions into the energy tube.",
+          "count",
+          20,
+          "focusedIons",
+          200,
+        ),
+        createMissionObjective(
+          "pressure-limit",
+          "Keep pressure below 75%",
+          "Keep peak central pressure under the safe limit.",
+          "pressure-limit",
+          75,
+          null,
+        ),
+        createMissionObjective(
+          "navigate-tube",
+          "Navigate the winding tube",
+          "Guide at least one focused ion all the way to the tube exit.",
+          "count",
+          1,
+          "tubeNavigations",
+          150,
+        ),
+      ]),
+      calvingFrontier: createMissionPreset("Calving Frontier", "Medium", 210, [
+        createMissionObjective(
+          "focus-ions",
+          "Focus 25 ions",
+          "Successfully guide twenty-five ions into the energy tube.",
+          "count",
+          25,
+          "focusedIons",
+          250,
+        ),
+        createMissionObjective(
+          "iceberg-obstruction",
+          "Handle an iceberg obstruction",
+          "Encounter at least one iceberg intersecting the energy tube.",
+          "count",
+          1,
+          "icebergObstructions",
+          150,
+        ),
+        createMissionObjective(
+          "pressure-limit",
+          "Keep pressure below 80%",
+          "Keep peak central pressure under the safe limit.",
+          "pressure-limit",
+          80,
+          null,
+        ),
+      ]),
+      pressureAbyss: createMissionPreset("Pressure Abyss", "Hard", 240, [
+        createMissionObjective(
+          "focus-ions",
+          "Focus 30 ions",
+          "Successfully guide thirty ions into the energy tube.",
+          "count",
+          30,
+          "focusedIons",
+          300,
+        ),
+        createMissionObjective(
+          "pressure-survival",
+          "Survive increased pressure",
+          "Keep peak central pressure below 95% of redline.",
+          "pressure-limit",
+          95,
+          null,
+        ),
+        createMissionObjective(
+          "clear-obstructions",
+          "Clear obstructed tube sections",
+          "Clear at least two unique tube sections after they are blocked.",
+          "count",
+          2,
+          "clearedTubeSections",
+          200,
+        ),
+        createMissionObjective(
+          "route-usable",
+          "Maintain a usable route",
+          "Leave at least one tube section open when the mission ends.",
+          "route-usable",
+          1,
+        ),
+      ]),
+      theLastIce: createMissionPreset("The Last Ice", "Final Challenge", 270, [
+        createMissionObjective(
+          "focus-ions",
+          "Focus 40 ions",
+          "Successfully guide forty ions into the energy tube.",
+          "count",
+          40,
+          "focusedIons",
+          400,
+        ),
+        createMissionObjective(
+          "pressure-limit",
+          "Keep pressure below 90%",
+          "Keep peak central pressure under the safe limit.",
+          "pressure-limit",
+          90,
+          null,
+        ),
+        createMissionObjective(
+          "route-usable",
+          "Finish with the route usable",
+          "Leave at least one tube section open when the mission ends.",
+          "route-usable",
+          1,
+        ),
+      ]),
     }),
   }),
   ionSpawning: Object.freeze({

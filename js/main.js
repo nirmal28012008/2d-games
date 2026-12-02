@@ -33,6 +33,15 @@ import { createFieldHud, updateFieldHud } from "./hud.js";
 import { createPressureHud, updatePressureHud } from "./pressure-hud.js";
 import { createRouteHud, updateRouteHud } from "./route-hud.js";
 import {
+  createMissionManager,
+  pauseGameTimer,
+  resumeGameTimer,
+  startGameTimer,
+  updateGameTimer,
+  updateMissionProgress,
+} from "./missions.js";
+import { createMissionHud, updateMissionHud } from "./mission-hud.js";
+import {
   resolveIcebergSettings,
   spawnIceberg,
   updateIcebergCollisions,
@@ -62,6 +71,19 @@ const POLARITY_KEYS = new Map([
   ["KeyR", "southeast"],
 ]);
 
+const FAILURE_MESSAGES = Object.freeze({
+  PRESSURE: Object.freeze({
+    eyebrow: "CONTAINMENT FAILURE",
+    title: "PRESSURE REDLINE BREACH",
+    message: "Quadrupole stabilization lost.",
+  }),
+  TIMEOUT: Object.freeze({
+    eyebrow: "MISSION FAILURE",
+    title: "TIME EXPIRED",
+    message: "The mission timer reached zero before the objectives were complete.",
+  }),
+});
+
 const canvas = document.querySelector("#game-canvas");
 
 if (!(canvas instanceof HTMLCanvasElement)) {
@@ -76,6 +98,7 @@ if (!context) {
 
 const currentLevel = "frozenPassage";
 const gameState = createInitialState(GAME_CONFIG, currentLevel);
+createMissionManager(gameState, GAME_CONFIG, currentLevel);
 const ionSpawnSettings = resolveIonSpawnSettings(GAME_CONFIG, currentLevel);
 const energyTube = createEnergyTube(
   GAME_CONFIG,
@@ -109,14 +132,42 @@ const focusingHud = createFocusingHud(
 );
 const pressureHud = createPressureHud(document.querySelector("#pressure-hud"));
 const routeHud = createRouteHud(document.querySelector("#route-hud"));
+const missionHud = createMissionHud(
+  document.querySelector("#mission-hud"),
+  gameState.mission,
+);
 const failureOverlay = document.querySelector("#failure-overlay");
 if (!failureOverlay) {
   throw new Error('Required failure overlay "#failure-overlay" was not found.');
 }
+const failureEyebrow = failureOverlay.querySelector("[data-failure-eyebrow]");
+const failureTitle = failureOverlay.querySelector("[data-failure-title]");
+const failureMessage = failureOverlay.querySelector("[data-failure-message]");
+if (!failureEyebrow || !failureTitle || !failureMessage) {
+  throw new Error("The failure overlay is missing its message elements.");
+}
 let pixelRatio = 0;
 
 function handleKeyDown(event) {
-  if (gameState.gameOver) {
+  if (gameState.gameOver || gameState.gameWon) {
+    if (event.code.startsWith("Arrow")) {
+      event.preventDefault();
+    }
+    return;
+  }
+
+  if (event.code === "Escape" && !event.repeat) {
+    event.preventDefault();
+    if (gameState.gamePaused) {
+      resumeGameTimer(gameState);
+    } else {
+      pauseGameTimer(gameState);
+      clearPressedKeys();
+    }
+    return;
+  }
+
+  if (gameState.gamePaused) {
     if (event.code.startsWith("Arrow")) {
       event.preventDefault();
     }
@@ -188,6 +239,17 @@ function clearPressedKeys() {
 }
 
 function updateFailureOverlay() {
+  const failureMessages = FAILURE_MESSAGES[gameState.gameOverReason]
+    || FAILURE_MESSAGES.PRESSURE;
+  if (failureEyebrow.textContent !== failureMessages.eyebrow) {
+    failureEyebrow.textContent = failureMessages.eyebrow;
+  }
+  if (failureTitle.textContent !== failureMessages.title) {
+    failureTitle.textContent = failureMessages.title;
+  }
+  if (failureMessage.textContent !== failureMessages.message) {
+    failureMessage.textContent = failureMessages.message;
+  }
   const visible = gameState.gameOver
     && gameState.failureSequenceElapsed >= pressureFailureSettings.failureMessageDelay;
   const visibleValue = String(visible);
@@ -214,67 +276,79 @@ let previousTimestamp = null;
 function gameLoop(timestamp) {
   resizeCanvas();
 
-  const deltaTime = previousTimestamp === null
+  const elapsedTime = previousTimestamp === null
     ? 0
-    : Math.min((timestamp - previousTimestamp) / 1000, GAME_CONFIG.maxDeltaTime);
+    : Math.max((timestamp - previousTimestamp) / 1000, 0);
+  const deltaTime = Math.min(elapsedTime, GAME_CONFIG.maxDeltaTime);
   previousTimestamp = timestamp;
 
   if (gameState.gameOver) {
     updatePressureFailure(gameState, deltaTime, pressureFailureSettings);
-  } else {
-    update(gameState, deltaTime, GAME_CONFIG);
-    updateIcebergs(gameState, deltaTime, icebergSettings);
-    detectRouteObstruction(gameState.icebergs, energyTube);
-    updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
-    updatePoleFields(
-      gameState.player.poles,
-      deltaTime,
-      GAME_CONFIG.magneticFields,
-    );
-    calculateMagneticForces(
-      gameState.ions,
-      gameState.player,
-      ionSpawnSettings,
-    );
-    updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
-    updateIonMovement(
-      gameState.ions,
-      deltaTime,
-      ionSpawnSettings,
-      focusingSettings,
-      energyTube,
-      routeObstructionSettings,
-    );
-    updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
-    updateIcebergCollisions(gameState, icebergSettings);
-    updateIcebergImpactParticles(
-      gameState,
-      deltaTime,
-      routeObstructionSettings,
-    );
-    updateRouteStatus(gameState, energyTube);
-    updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
-    updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
-    updateIonTubeDetection(gameState.ions, energyTube);
-    updateCentralPressure(
-      gameState,
-      energyTube,
-      deltaTime,
-      pressureSettings,
-      ionSpawnSettings.maximumMagneticForce,
-    );
-    updateFieldHud(fieldHud, gameState.player.poles);
-    updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
-    updateRouteHud(routeHud, gameState.routeStatus);
-    updateCamera(camera, deltaTime);
-
-    if (updatePressureFailure(gameState, deltaTime, pressureFailureSettings)) {
+  } else if (!gameState.gameWon && !gameState.gamePaused) {
+    startGameTimer(gameState);
+    const timerUpdate = updateGameTimer(gameState, elapsedTime);
+    if (timerUpdate.expired) {
       clearPressedKeys();
+    } else {
+      update(gameState, deltaTime, GAME_CONFIG);
+      updateIcebergs(gameState, deltaTime, icebergSettings);
+      detectRouteObstruction(gameState.icebergs, energyTube);
+      updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
+      updatePoleFields(
+        gameState.player.poles,
+        deltaTime,
+        GAME_CONFIG.magneticFields,
+      );
+      calculateMagneticForces(
+        gameState.ions,
+        gameState.player,
+        ionSpawnSettings,
+      );
+      updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
+      updateIonMovement(
+        gameState.ions,
+        deltaTime,
+        ionSpawnSettings,
+        focusingSettings,
+        energyTube,
+        routeObstructionSettings,
+      );
+      updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
+      updateIcebergCollisions(gameState, icebergSettings);
+      updateIcebergImpactParticles(
+        gameState,
+        deltaTime,
+        routeObstructionSettings,
+      );
+      updateRouteStatus(gameState, energyTube);
+      updateIonTubeDetection(gameState.ions, energyTube);
+      updateCentralPressure(
+        gameState,
+        energyTube,
+        deltaTime,
+        pressureSettings,
+        ionSpawnSettings.maximumMagneticForce,
+      );
+      updateFieldHud(fieldHud, gameState.player.poles);
+      updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
+      updateRouteHud(routeHud, gameState.routeStatus);
+      updateCamera(camera, deltaTime);
+
+      if (updatePressureFailure(gameState, deltaTime, pressureFailureSettings)) {
+        clearPressedKeys();
+      }
+      updateMissionProgress(gameState, energyTube);
+      // Record tube exits before visual cleanup removes completed ions.
+      updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
+      if (!gameState.gameOver && !gameState.gameWon) {
+        updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
+      }
     }
   }
 
   updatePressureHud(pressureHud, gameState, pressureFailureSettings);
   updateFailureOverlay();
+  updateMissionHud(missionHud, gameState);
   render(
     context,
     gameState,

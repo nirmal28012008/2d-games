@@ -27,6 +27,9 @@ export function updatePressureFailure(state, deltaTime, settings) {
     );
     return false;
   }
+  if (state.gameWon) {
+    return false;
+  }
 
   const pressurePercent = state.maxPressure > 0
     ? state.pressure / state.maxPressure * 100
@@ -36,6 +39,7 @@ export function updatePressureFailure(state, deltaTime, settings) {
   }
 
   state.gameOver = true;
+  state.gameOverReason = "PRESSURE";
   state.failureSequenceElapsed = 0;
   return true;
 }
