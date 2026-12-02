@@ -24,6 +24,10 @@ function createPlayerState(config, level) {
     direction: { x: 0, y: -1 },
     rotation: 0,
     collisionBounds: {},
+    collisionFlash: 0,
+    collisionType: "",
+    collisionPointX: x,
+    collisionPointY: y,
     poles: createPoleStates(
       config.magneticFields || GAME_CONFIG.magneticFields,
       settings.width,
@@ -55,6 +59,7 @@ export function createInitialState(config = GAME_CONFIG, level = "frozenPassage"
     timeRemaining: 180,
     ions: [],
     magneticDebugMode: false,
+    collisionDebugMode: false,
     ionSpawner: {
       elapsed: 0,
       chargeAccumulator: 0,

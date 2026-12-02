@@ -112,6 +112,37 @@ export function drawIon(context, ion) {
     context.setLineDash([]);
   }
 
+  if (ion.collisionFlash > 0) {
+    const strength = Math.min(1, ion.collisionFlash / 0.18);
+    const flashRadius = coreRadius + 5 + (1 - strength) * 4;
+    const flashColor = ion.collisionType === "tube" ? "#a4fcff" : "#fff3b0";
+    context.globalAlpha = strength;
+    context.strokeStyle = flashColor;
+    context.lineWidth = 1.5;
+    context.beginPath();
+    context.arc(0, 0, flashRadius, 0, Math.PI * 2);
+    context.stroke();
+
+    if (ion.collisionType === "ion") {
+      const offsetX = ion.collisionPointX - ion.x;
+      const offsetY = ion.collisionPointY - ion.y;
+      context.fillStyle = "#fff4c2";
+      for (let spark = 0; spark < 4; spark += 1) {
+        const angle = ion.animationPhase + spark * Math.PI / 2;
+        const distance = 4 + (1 - strength) * 5;
+        context.beginPath();
+        context.arc(
+          offsetX + Math.cos(angle) * distance,
+          offsetY + Math.sin(angle) * distance,
+          1.2 * strength,
+          0,
+          Math.PI * 2,
+        );
+        context.fill();
+      }
+    }
+  }
+
   context.globalAlpha = 1;
   context.shadowBlur = 0;
   context.strokeStyle = "#f4fbff";

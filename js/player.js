@@ -1,44 +1,16 @@
 import { drawMagneticField } from "./magnetic-field-renderer.js";
+import { resolveRectangleToChannel } from "./collision.js";
 
 const MOVEMENT_KEYS = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD",
   "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
 ]);
 
-function clamp(value, minimum, maximum) {
-  if (minimum > maximum) {
-    return (minimum + maximum) / 2;
-  }
-  return Math.min(maximum, Math.max(minimum, value));
-}
-
 function approach(value, target, maxChange) {
   if (value < target) {
     return Math.min(value + maxChange, target);
   }
   return Math.max(value - maxChange, target);
-}
-
-function channelEdgeAt(y, edgeIndex, config) {
-  const { canvasHeight, canvasWidth, player } = config;
-  const channel = player.playableChannel;
-  const normalizedY = y / canvasHeight;
-
-  if (normalizedY <= channel[0][0]) {
-    return channel[0][edgeIndex] * canvasWidth;
-  }
-
-  for (let index = 1; index < channel.length; index += 1) {
-    const upper = channel[index];
-    if (normalizedY <= upper[0]) {
-      const lower = channel[index - 1];
-      const amount = (normalizedY - lower[0]) / (upper[0] - lower[0]);
-      return (lower[edgeIndex] + (upper[edgeIndex] - lower[edgeIndex]) * amount)
-        * canvasWidth;
-    }
-  }
-
-  return channel[channel.length - 1][edgeIndex] * canvasWidth;
 }
 
 export function updatePlayerCollisionBounds(player) {
@@ -86,37 +58,9 @@ export function updatePlayer(player, pressedKeys, deltaTime, config) {
     player.velocity.y *= scale;
   }
 
-  const halfWidth = player.collisionWidth / 2;
-  const halfHeight = player.collisionHeight / 2;
-  const channel = config.player.playableChannel;
-  const minY = channel[0][0] * config.canvasHeight + halfHeight;
-  const maxY = channel[channel.length - 1][0] * config.canvasHeight - halfHeight;
-  const requestedY = player.y + player.velocity.y * deltaTime;
-  const nextY = clamp(requestedY, minY, maxY);
-  if (nextY !== requestedY) {
-    player.velocity.y = 0;
-  }
-
-  const leftEdge = Math.max(
-    channelEdgeAt(nextY - halfHeight, 1, config),
-    channelEdgeAt(nextY + halfHeight, 1, config),
-  );
-  const rightEdge = Math.min(
-    channelEdgeAt(nextY - halfHeight, 2, config),
-    channelEdgeAt(nextY + halfHeight, 2, config),
-  );
-  const requestedX = player.x + player.velocity.x * deltaTime;
-  const nextX = clamp(
-    requestedX,
-    leftEdge + halfWidth,
-    rightEdge - halfWidth,
-  );
-  if (nextX !== requestedX) {
-    player.velocity.x = 0;
-  }
-
-  player.x = nextX;
-  player.y = nextY;
+  player.x += player.velocity.x * deltaTime;
+  player.y += player.velocity.y * deltaTime;
+  resolveRectangleToChannel(player, config);
   updatePlayerCollisionBounds(player);
 }
 

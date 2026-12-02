@@ -13,6 +13,8 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/magnetic-interactions.js` calculates stable polarity-dependent forces from the active poles and records per-ion interaction diagnostics.
 - `js/magnetic-debug-renderer.js` displays force vectors, nearest poles, and force magnitudes while magnetic debug mode is enabled.
 - `js/energy-tube.js` builds each level's curved tube path, detects ion position relative to the tube, and renders its walls, energy line, and entrance/exit markers.
+- `js/collision.js` provides reusable circle, rectangle, segment, tube-wall, world-boundary, and fjord-channel collision queries and stable responses; it also resolves ion pairs and explicitly configured solid obstacles.
+- `js/collision-debug-renderer.js` draws ion and rig hitboxes, tube collision boundaries, and recent contact points when collision debugging is enabled.
 - `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
 - `js/focusing-hud.js` displays active, approaching, focused, and lost ion counts with the current focusing success percentage.
 - `js/ions.js` creates, spawns, moves, caps, and animates ions along a smooth, bounded path in the shared `state.ions` array, integrating magnetic and tube-guidance acceleration.
@@ -40,5 +42,8 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 9. Confirm the glowing energy tube winds through the fjord, with visible entrance and exit markers. Magnetic pole configurations that direct a force towards the tube can bring ions into an approach state; poorly aligned configurations do not provide capture assistance.
 10. Inspect the ion-focus HUD for active, approaching, focused, and lost counts and the focused share of active ions. Focused ions follow the tube and stay within its interior; approaching, entering, focused, and lost ions use distinct visual indicators.
 11. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
-12. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
-13. Open the browser developer tools Console and confirm there are no errors. Scoring, pressure, iceberg, and level-progression mechanics are not implemented yet.
+12. Press `C` to show ion circles, rig bounds, tube collision boundaries, and recent contact points; press `C` again to hide them. `M` continues to toggle magnetic-force debug independently.
+13. Observe ions touching each other and the tube: pairs should separate gently, focused ions stay within the tube, and ions without a valid approach remain outside the tube wall. Floating ice and snow are decorative and do not collide.
+14. Move the rig against the fjord edges and confirm it stays inside the water route. Future solid obstacles can opt in through an iceberg `collisionShape` such as `{ type: "circle", x, y, radius }` or `{ type: "rectangle", x, y, width, height }`; no iceberg is spawned in this phase.
+15. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
+16. Open the browser developer tools Console and confirm there are no errors. Scoring, pressure, iceberg spawning, and level-progression mechanics are not implemented yet.

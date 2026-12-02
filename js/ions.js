@@ -1,4 +1,4 @@
-import { constrainIonToTube } from "./energy-tube.js";
+import { resolveCircleToChannel } from "./collision.js";
 
 let nextIonId = 1;
 
@@ -9,43 +9,8 @@ function clamp(value, minimum, maximum) {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
-function channelEdgeAt(normalizedY, edgeIndex, config) {
-  const channel = config.playableChannel;
-  if (normalizedY <= channel[0][0]) {
-    return channel[0][edgeIndex];
-  }
-
-  for (let index = 1; index < channel.length; index += 1) {
-    const upper = channel[index];
-    if (normalizedY <= upper[0]) {
-      const lower = channel[index - 1];
-      const amount = (normalizedY - lower[0]) / (upper[0] - lower[0]);
-      return lower[edgeIndex] + (upper[edgeIndex] - lower[edgeIndex]) * amount;
-    }
-  }
-
-  return channel[channel.length - 1][edgeIndex];
-}
-
 function constrainPointToChannel(point, radius, config) {
-  const channel = config.playableChannel;
-  point.y = clamp(
-    point.y,
-    channel[0][0] * config.canvasHeight + radius,
-    channel[channel.length - 1][0] * config.canvasHeight - radius,
-  );
-
-  const topY = (point.y - radius) / config.canvasHeight;
-  const bottomY = (point.y + radius) / config.canvasHeight;
-  const left = Math.max(
-    channelEdgeAt(topY, 1, config),
-    channelEdgeAt(bottomY, 1, config),
-  ) * config.canvasWidth + radius;
-  const right = Math.min(
-    channelEdgeAt(topY, 2, config),
-    channelEdgeAt(bottomY, 2, config),
-  ) * config.canvasWidth - radius;
-  point.x = clamp(point.x, left, right);
+  resolveCircleToChannel(point, config, radius);
 }
 
 function catmullRom(p0, p1, p2, p3, amount, axis) {
@@ -265,6 +230,11 @@ export function createIon(x, y, charge, config) {
     trail,
     trailIndex: 0,
     trailElapsed: 0,
+    previousTubeDistance: Infinity,
+    collisionFlash: 0,
+    collisionType: "",
+    collisionPointX: x,
+    collisionPointY: y,
   };
 }
 
@@ -362,6 +332,9 @@ export function updateIonMovement(
       continue;
     }
 
+    ion.previousX = ion.x;
+    ion.previousY = ion.y;
+    ion.previousTubeDistance = energyTube ? ion.tubeDistance : Infinity;
     ion.pathDistance = Math.min(
       config.path.length,
       ion.pathDistance + ion.speed * deltaTime,
@@ -429,9 +402,6 @@ export function updateIonMovement(
     const nextY = ion.y + ion.vy * deltaTime;
     ion.x = nextX;
     ion.y = nextY;
-    if (ion.focusState === "FOCUSED" && energyTube) {
-      constrainIonToTube(ion, energyTube);
-    }
     const channelX = ion.x;
     const channelY = ion.y;
     constrainPointToChannel(ion, ion.radius, config);
@@ -487,5 +457,6 @@ export function updateIonVisuals(ions, deltaTime, config) {
   for (const ion of ions) {
     ion.animationPhase = (ion.animationPhase + config.pulseSpeed * deltaTime)
       % (Math.PI * 2);
+    ion.collisionFlash = Math.max(0, ion.collisionFlash - deltaTime);
   }
 }

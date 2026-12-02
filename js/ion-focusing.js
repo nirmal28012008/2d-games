@@ -133,7 +133,7 @@ export function updateIonFocusing(ions, tube, config, deltaTime) {
         setFocusState(ion, "LOST");
       }
     } else if (ion.focusState === "APPROACHING") {
-      if (distance <= tubeHalfWidth && ion.focusAttempted) {
+      if (distance <= tubeHalfWidth + ion.radius && ion.focusAttempted) {
         setFocusState(ion, "ENTERING");
       } else if (
         distance > config.captureRadius * 1.35

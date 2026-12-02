@@ -1,6 +1,7 @@
 import { applyCameraTransform } from "./camera.js";
 import { drawIon } from "./ion-renderer.js";
 import { drawMagneticDebug } from "./magnetic-debug-renderer.js";
+import { drawCollisionDebug } from "./collision-debug-renderer.js";
 import { drawEnergyTube } from "./energy-tube.js";
 import { drawRig } from "./player.js";
 
@@ -450,6 +451,9 @@ export function render(
   drawRig(context, state.player, state.environmentTime, config.magneticFields);
   if (state.magneticDebugMode) {
     drawMagneticDebug(context, state.ions, magneticConfig);
+  }
+  if (state.collisionDebugMode && energyTube) {
+    drawCollisionDebug(context, state, energyTube);
   }
   context.restore();
 

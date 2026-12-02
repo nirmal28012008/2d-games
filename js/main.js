@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from "./config.js";
 import { createCamera, updateCamera } from "./camera.js";
+import { updateCollisions } from "./collision.js";
 import { createBackground, render, update } from "./game.js";
 import {
   activatePole,
@@ -98,6 +99,11 @@ function handleKeyDown(event) {
     return;
   }
 
+  if (event.code === "KeyC") {
+    gameState.collisionDebugMode = !gameState.collisionDebugMode;
+    return;
+  }
+
   const activationPole = ACTIVATION_KEYS.get(event.code);
   if (activationPole) {
     activatePole(gameState.player.poles, activationPole);
@@ -168,6 +174,7 @@ function gameLoop(timestamp) {
     focusingSettings,
     energyTube,
   );
+  updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
   updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
   updateIonTubeDetection(gameState.ions, energyTube);
