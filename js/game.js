@@ -50,7 +50,7 @@ function drawFloe(context, x, y, scale) {
   context.restore();
 }
 
-export function drawGame(context, state, config) {
+function drawBackground(context, config) {
   const { canvasWidth: width, canvasHeight: height, title } = config;
 
   const sky = context.createLinearGradient(0, 0, 0, height);
@@ -99,16 +99,6 @@ export function drawGame(context, state, config) {
   drawFloe(context, width * 0.27, height * 0.78, 0.82);
   drawFloe(context, width * 0.72, height * 0.88, 1.08);
 
-  context.fillStyle = "rgba(224, 245, 243, 0.72)";
-  for (let flake = 0; flake < 34; flake += 1) {
-    const x = ((flake * 197 + 83) % width);
-    const y = ((flake * 131 + 37) % (height * 0.74));
-    const radius = flake % 5 === 0 ? 2 : 1;
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fill();
-  }
-
   context.fillStyle = "rgba(5, 20, 31, 0.28)";
   context.fillRect(0, 0, width, height);
   context.textAlign = "center";
@@ -117,11 +107,53 @@ export function drawGame(context, state, config) {
   context.font = "500 22px 'Segoe UI', sans-serif";
   context.letterSpacing = "5px";
   context.fillText(title.toUpperCase(), width / 2, height * 0.44);
-  if (!state.gameStarted) {
-    context.fillStyle = "rgba(200, 226, 231, 0.78)";
-    context.font = "16px 'Segoe UI', sans-serif";
-    context.letterSpacing = "1px";
-    context.fillText("A QUIET MOMENT BEFORE THE EXPEDITION", width / 2, height * 0.49);
-  }
+  context.fillStyle = "rgba(200, 226, 231, 0.78)";
+  context.font = "16px 'Segoe UI', sans-serif";
+  context.letterSpacing = "1px";
+  context.fillText("A QUIET MOMENT BEFORE THE EXPEDITION", width / 2, height * 0.49);
   context.letterSpacing = "0px";
+}
+
+export function createBackground(config) {
+  const background = document.createElement("canvas");
+  background.width = config.canvasWidth;
+  background.height = config.canvasHeight;
+  const context = background.getContext("2d");
+
+  if (!context) {
+    throw new Error("The browser could not create the background canvas context.");
+  }
+
+  drawBackground(context, config);
+  return background;
+}
+
+export function update(state, deltaTime, config) {
+  for (const particle of state.snowParticles) {
+    particle.x += particle.driftSpeed * deltaTime;
+    particle.y += particle.fallSpeed * deltaTime;
+
+    if (particle.y > config.canvasHeight) {
+      particle.y -= config.canvasHeight;
+    }
+    if (particle.x < 0) {
+      particle.x += config.canvasWidth;
+    } else if (particle.x >= config.canvasWidth) {
+      particle.x -= config.canvasWidth;
+    }
+  }
+}
+
+export function render(context, state, config, background) {
+  const { canvasWidth: width, canvasHeight: height } = config;
+  context.clearRect(0, 0, width, height);
+  context.drawImage(background, 0, 0, width, height);
+
+  context.fillStyle = "rgba(224, 245, 243, 0.72)";
+  context.beginPath();
+  for (const particle of state.snowParticles) {
+    context.moveTo(particle.x + particle.radius, particle.y);
+    context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+  }
+  context.fill();
 }
