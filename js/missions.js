@@ -33,18 +33,31 @@ function completeObjective(state, objective) {
 }
 
 function trackMissionMetrics(state, tube) {
-  const { metrics } = state.mission;
+  const { metrics, scoring } = state.mission;
   metrics.maxPressureReached = Math.max(
     metrics.maxPressureReached,
     state.pressure,
   );
+  const pressurePercent = state.maxPressure > 0
+    ? state.pressure / state.maxPressure * 100
+    : 0;
+  const pressureIsCritical = pressurePercent >= state.mission.criticalPressureThreshold;
+  if (pressureIsCritical && !metrics.criticalPressureActive) {
+    metrics.criticalPressureWarnings += 1;
+    state.score -= scoring.criticalPressurePenalty;
+  }
+  metrics.criticalPressureActive = pressureIsCritical;
 
   for (const ion of state.ions) {
     if (!ion.id) {
       continue;
     }
+    metrics.spawnedIonIds.add(ion.id);
     if (ion.focusState === "FOCUSED") {
-      metrics.focusedIonIds.add(ion.id);
+      if (!metrics.focusedIonIds.has(ion.id)) {
+        metrics.focusedIonIds.add(ion.id);
+        state.score += scoring.focusedIonPoints;
+      }
       const nearest = findNearestTubePoint(
         ion.x,
         ion.y,
@@ -62,8 +75,13 @@ function trackMissionMetrics(state, tube) {
         metrics.navigatedIonIds.add(ion.id);
       }
     }
+    if (ion.focusState === "LOST" && !metrics.lostIonIds.has(ion.id)) {
+      metrics.lostIonIds.add(ion.id);
+      state.score -= scoring.lostIonPenalty;
+    }
   }
 
+  const activeObstructionIds = new Set();
   for (const iceberg of state.icebergs) {
     if (!iceberg.active || !checkIcebergTubeIntersection(iceberg, tube)) {
       continue;
@@ -72,6 +90,12 @@ function trackMissionMetrics(state, tube) {
       throw new TypeError("Mission tracking requires each iceberg to have a unique ID.");
     }
     metrics.obstructionIds.add(iceberg.id);
+    activeObstructionIds.add(iceberg.id);
+  }
+  for (const obstructionId of metrics.obstructionIds) {
+    if (!activeObstructionIds.has(obstructionId)) {
+      metrics.clearedObstructionIds.add(obstructionId);
+    }
   }
 
   const obstructedSegments = new Set();
@@ -137,6 +161,26 @@ export function createMissionManager(state, config, level) {
   if (!Number.isFinite(settings.duration) || settings.duration <= 0) {
     throw new RangeError(`Mission preset "${level}" has an invalid duration.`);
   }
+  const scoring = config.scoring;
+  for (const key of [
+    "focusedIonPoints",
+    "missionCompletionBonus",
+    "remainingSecondBonus",
+    "lostIonPenalty",
+    "criticalPressurePenalty",
+  ]) {
+    if (!scoring || !Number.isFinite(scoring[key]) || scoring[key] < 0) {
+      throw new RangeError(`Scoring setting "${key}" must be a non-negative number.`);
+    }
+  }
+  const pressureFailureSettings = config.pressureFailure
+    && config.pressureFailure.levels[level];
+  const criticalPressureThreshold = pressureFailureSettings
+    ? pressureFailureSettings.criticalThresholdPercent
+    : 90;
+  if (!Number.isFinite(criticalPressureThreshold) || criticalPressureThreshold <= 0) {
+    throw new RangeError(`Mission preset "${level}" has an invalid critical-pressure threshold.`);
+  }
 
   const ids = new Set();
   const objectives = settings.objectives.map((objective) => {
@@ -166,6 +210,9 @@ export function createMissionManager(state, config, level) {
     name: settings.name,
     difficulty: settings.difficulty,
     duration: settings.duration,
+    criticalPressureThreshold,
+    scoring: Object.freeze({ ...scoring }),
+    results: null,
     status: "READY",
     timerStarted: false,
     timerPaused: false,
@@ -174,12 +221,17 @@ export function createMissionManager(state, config, level) {
     warningThresholds: [...config.missions.warningThresholds],
     objectives,
     metrics: {
+      spawnedIonIds: new Set(),
       focusedIonIds: new Set(),
+      lostIonIds: new Set(),
       navigatedIonIds: new Set(),
       obstructionIds: new Set(),
+      clearedObstructionIds: new Set(),
       clearedTubeSegmentIds: new Set(),
       previousObstructedSegments: new Set(),
       maxPressureReached: state.pressure,
+      criticalPressureWarnings: 0,
+      criticalPressureActive: false,
     },
   };
   return state.mission;
@@ -330,6 +382,9 @@ export function updateMissionProgress(state, tube) {
         completeObjective(state, objective);
       }
     }
+    state.score += mission.scoring.missionCompletionBonus;
+    state.score += Math.floor(state.timeRemaining)
+      * mission.scoring.remainingSecondBonus;
     mission.status = "COMPLETE";
     mission.timerStarted = false;
     mission.timerPaused = false;

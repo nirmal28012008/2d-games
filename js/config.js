@@ -875,6 +875,13 @@ export const GAME_CONFIG = Object.freeze({
       }),
     }),
   }),
+  scoring: Object.freeze({
+    focusedIonPoints: 100,
+    missionCompletionBonus: 500,
+    remainingSecondBonus: 10,
+    lostIonPenalty: 50,
+    criticalPressurePenalty: 100,
+  }),
   missions: Object.freeze({
     warningThresholds: Object.freeze([60, 30, 10]),
     levels: Object.freeze({

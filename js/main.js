@@ -49,6 +49,7 @@ import {
 import { createMissionHud, updateMissionHud } from "./mission-hud.js";
 import { createMenu } from "./menu.js";
 import { createAudioManager } from "./audio-manager.js";
+import { calculateLevelResults } from "./results.js";
 import {
   resolveIcebergSettings,
   spawnIceberg,
@@ -82,12 +83,12 @@ const POLARITY_KEYS = new Map([
 const FAILURE_MESSAGES = Object.freeze({
   PRESSURE: Object.freeze({
     eyebrow: "CONTAINMENT FAILURE",
-    title: "PRESSURE REDLINE BREACH",
+    reason: "CRITICAL PRESSURE REDLINE",
     message: "Quadrupole stabilization lost.",
   }),
   TIMEOUT: Object.freeze({
     eyebrow: "MISSION FAILURE",
-    title: "TIME EXPIRED",
+    reason: "MISSION TIMER EXPIRED",
     message: "The mission timer reached zero before the objectives were complete.",
   }),
 });
@@ -209,8 +210,22 @@ if (!failureOverlay) {
 }
 const failureEyebrow = failureOverlay.querySelector("[data-failure-eyebrow]");
 const failureTitle = failureOverlay.querySelector("[data-failure-title]");
+const failureReason = failureOverlay.querySelector("[data-failure-reason]");
 const failureMessage = failureOverlay.querySelector("[data-failure-message]");
-if (!failureEyebrow || !failureTitle || !failureMessage) {
+const failureStats = new Map(
+  Array.from(failureOverlay.querySelectorAll("[data-failure-stat]"), (element) => [
+    element.dataset.failureStat,
+    element,
+  ]),
+);
+if (
+  !failureEyebrow
+  || !failureTitle
+  || !failureReason
+  || !failureMessage
+  || ["score", "spawned", "focused", "lost", "pressure", "survived"]
+    .some((key) => !failureStats.has(key))
+) {
   throw new Error("The failure overlay is missing its message elements.");
 }
 const failureRestartButton = failureOverlay.querySelector("[data-failure-restart]");
@@ -227,17 +242,43 @@ const campaignOverlayTitle = campaignOverlay
 const campaignOverlayMessage = campaignOverlay
   ? campaignOverlay.querySelector("[data-campaign-overlay-message]")
   : null;
+const levelResultTitle = campaignOverlay
+  ? campaignOverlay.querySelector("[data-level-result-title]")
+  : null;
+const victoryStats = campaignOverlay
+  ? new Map(
+    Array.from(campaignOverlay.querySelectorAll("[data-victory-stat]"), (element) => [
+      element.dataset.victoryStat,
+      element,
+    ]),
+  )
+  : new Map();
 const campaignContinueButton = campaignOverlay
   ? campaignOverlay.querySelector("[data-campaign-continue]")
+  : null;
+const campaignViewResultsButton = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-view-results]")
   : null;
 const campaignReplayButton = campaignOverlay
   ? campaignOverlay.querySelector("[data-campaign-replay]")
   : null;
-const campaignChooseLevelButton = campaignOverlay
-  ? campaignOverlay.querySelector("[data-campaign-choose-level]")
-  : null;
 const campaignMenuButton = campaignOverlay
   ? campaignOverlay.querySelector("[data-campaign-menu]")
+  : null;
+const campaignResultsOverlay = document.querySelector("#campaign-results-overlay");
+const campaignResultsStats = campaignResultsOverlay
+  ? new Map(
+    Array.from(
+      campaignResultsOverlay.querySelectorAll("[data-campaign-stat]"),
+      (element) => [element.dataset.campaignStat, element],
+    ),
+  )
+  : new Map();
+const replayCampaignButton = campaignResultsOverlay
+  ? campaignResultsOverlay.querySelector("[data-replay-campaign]")
+  : null;
+const campaignResultsMenuButton = campaignResultsOverlay
+  ? campaignResultsOverlay.querySelector("[data-campaign-results-menu]")
   : null;
 const transitionOverlay = document.querySelector("#level-transition");
 const transitionLevel = transitionOverlay
@@ -252,10 +293,28 @@ if (
   || !campaignOverlayEyebrow
   || !campaignOverlayTitle
   || !campaignOverlayMessage
+  || !levelResultTitle
+  || [
+    "score",
+    "remaining",
+    "spawned",
+    "focused",
+    "lost",
+    "pressure",
+    "obstructions",
+    "cleared",
+    "completion",
+  ]
+    .some((key) => !victoryStats.has(key))
   || !campaignContinueButton
+  || !campaignViewResultsButton
   || !campaignReplayButton
-  || !campaignChooseLevelButton
   || !campaignMenuButton
+  || !campaignResultsOverlay
+  || ["levels", "score", "focused", "time", "success", "best"]
+    .some((key) => !campaignResultsStats.has(key))
+  || !replayCampaignButton
+  || !campaignResultsMenuButton
   || !transitionOverlay
   || !transitionLevel
 ) {
@@ -476,6 +535,8 @@ function loadCampaignLevel(levelId) {
   failureOverlay.setAttribute("aria-hidden", "true");
   campaignOverlay.dataset.visible = "false";
   campaignOverlay.setAttribute("aria-hidden", "true");
+  campaignResultsOverlay.dataset.visible = "false";
+  campaignResultsOverlay.setAttribute("aria-hidden", "true");
   clearPressedKeys();
   updateInitialHud();
   campaignHud.toggle.focus();
@@ -512,6 +573,9 @@ function returnToMainMenu() {
   }
 
   clearPressedKeys();
+  hideCampaignOverlay();
+  hideCampaignResults();
+  failureOverlayDismissed = true;
   if (!campaignHud.levelList.hidden) {
     setCampaignLevelListOpen(campaignHud, false);
     campaignMenuOwnsPause = false;
@@ -575,29 +639,91 @@ function hideCampaignOverlay() {
   campaignOverlay.setAttribute("aria-hidden", "true");
 }
 
-function showCampaignCompletion(result) {
-  const completedLevel = campaign.getLevel(result.completedLevelId);
-  if (result.campaignCompleted) {
-    campaignOverlayEyebrow.textContent = "CAMPAIGN COMPLETE";
-    campaignOverlayTitle.textContent = "THE FJORDBOUND CAMPAIGN IS COMPLETE";
-    campaignOverlayMessage.textContent = "You have mastered every passage in the fjord.";
-    campaignContinueButton.hidden = true;
-    campaignReplayButton.textContent = `REPLAY ${completedLevel.name.toUpperCase()}`;
+function hideCampaignResults() {
+  campaignResultsOverlay.dataset.visible = "false";
+  campaignResultsOverlay.setAttribute("aria-hidden", "true");
+}
+
+function formatDuration(seconds) {
+  const totalSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+}
+
+function formatScore(score) {
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(score);
+}
+
+function fillResultStats(stats, entries) {
+  for (const [key, value] of Object.entries(entries)) {
+    const element = stats.get(key);
+    if (element) {
+      element.textContent = value;
+    }
+  }
+}
+
+function getLevelResults() {
+  return calculateLevelResults(gameState, campaign.getLevel(currentLevel));
+}
+
+function showCampaignCompletion(campaignCompletion, levelResult) {
+  hideCampaignResults();
+  levelResultTitle.textContent = `LEVEL ${levelResult.levelNumber} · ${levelResult.levelName.toUpperCase()}`;
+  fillResultStats(victoryStats, {
+    score: formatScore(levelResult.score),
+    remaining: formatDuration(levelResult.timeRemaining),
+    spawned: String(levelResult.totalIonsSpawned),
+    focused: String(levelResult.totalIonsFocused),
+    lost: String(levelResult.totalIonsLost),
+    pressure: `${levelResult.maximumPressureReached.toFixed(1)} / ${gameState.maxPressure}`,
+    obstructions: String(levelResult.icebergObstructionsEncountered),
+    cleared: String(levelResult.clearedObstructions),
+    completion: `${Math.round(levelResult.missionCompletionPercent)}%`,
+  });
+  campaignOverlayEyebrow.textContent = "LEVEL VICTORY";
+  campaignOverlayTitle.textContent = "MISSION COMPLETED";
+  campaignReplayButton.textContent = campaignCompletion.campaignCompleted
+    ? "REPLAY FINAL LEVEL"
+    : "REPLAY LEVEL";
+  campaignContinueButton.hidden = campaignCompletion.campaignCompleted;
+  campaignViewResultsButton.hidden = !campaignCompletion.campaignCompleted;
+
+  if (campaignCompletion.campaignCompleted) {
+    campaignOverlayMessage.textContent = "The Last Ice is secure. The five-level campaign is complete.";
   } else {
-    const nextLevel = campaign.getLevel(result.nextLevelId);
-    campaignOverlayEyebrow.textContent = "LEVEL COMPLETE";
-    campaignOverlayTitle.textContent = `${completedLevel.name.toUpperCase()} COMPLETE`;
+    const nextLevel = campaign.getLevel(campaignCompletion.nextLevelId);
     campaignOverlayMessage.textContent = `${nextLevel.name} is now unlocked.`;
     campaignContinueButton.textContent = `CONTINUE TO ${nextLevel.name.toUpperCase()}`;
-    campaignContinueButton.hidden = false;
-    campaignReplayButton.textContent = "REPLAY THIS LEVEL";
   }
+
   campaignOverlay.dataset.visible = "true";
   campaignOverlay.setAttribute("aria-hidden", "false");
-  const firstAction = result.campaignCompleted
-    ? campaignReplayButton
+  const firstAction = campaignCompletion.campaignCompleted
+    ? campaignViewResultsButton
     : campaignContinueButton;
   firstAction.focus();
+}
+
+function showCampaignResults() {
+  const result = campaign.getCampaignResults();
+  if (!result || !campaign.getProgress().campaignCompleted) {
+    return false;
+  }
+  hideCampaignOverlay();
+  fillResultStats(campaignResultsStats, {
+    levels: `${result.levelsCompleted} / ${campaign.getLevels().length}`,
+    score: formatScore(result.totalCampaignScore),
+    focused: String(result.totalIonsFocused),
+    time: formatDuration(result.totalTimePlayed),
+    success: `${result.overallSuccessPercent.toFixed(1)}%`,
+    best: `${result.bestPerformingLevel.levelName} · ${formatScore(result.bestPerformingLevel.score)}`,
+  });
+  campaignResultsOverlay.dataset.visible = "true";
+  campaignResultsOverlay.setAttribute("aria-hidden", "false");
+  replayCampaignButton.focus();
+  return true;
 }
 
 function beginLevelTransition(levelId) {
@@ -607,6 +733,7 @@ function beginLevelTransition(levelId) {
   closeCampaignLevelList(false);
   clearPressedKeys();
   hideCampaignOverlay();
+  hideCampaignResults();
   failureOverlayDismissed = true;
   if (!gameState.gameOver && !gameState.gameWon && !gameState.gamePaused) {
     pauseGameTimer(gameState);
@@ -652,6 +779,7 @@ function updateLevelTransition(deltaTime) {
 
 function openCampaignLevelList() {
   hideCampaignOverlay();
+  hideCampaignResults();
   if (campaignHud.levelList.hidden) {
     setCampaignLevelListOpen(campaignHud, true);
     handleCampaignLevelListToggle(true);
@@ -660,17 +788,32 @@ function openCampaignLevelList() {
 }
 
 function updateFailureOverlay() {
+  if (!gameState.gameOver) {
+    return;
+  }
   const failureMessages = FAILURE_MESSAGES[gameState.gameOverReason]
     || FAILURE_MESSAGES.PRESSURE;
+  const result = getLevelResults();
   if (failureEyebrow.textContent !== failureMessages.eyebrow) {
     failureEyebrow.textContent = failureMessages.eyebrow;
   }
-  if (failureTitle.textContent !== failureMessages.title) {
-    failureTitle.textContent = failureMessages.title;
+  if (failureTitle.textContent !== "MISSION FAILED") {
+    failureTitle.textContent = "MISSION FAILED";
+  }
+  if (failureReason.textContent !== failureMessages.reason) {
+    failureReason.textContent = failureMessages.reason;
   }
   if (failureMessage.textContent !== failureMessages.message) {
     failureMessage.textContent = failureMessages.message;
   }
+  fillResultStats(failureStats, {
+    score: formatScore(result.score),
+    spawned: String(result.totalIonsSpawned),
+    focused: String(result.totalIonsFocused),
+    lost: String(result.totalIonsLost),
+    pressure: `${result.maximumPressureReached.toFixed(1)} / ${gameState.maxPressure}`,
+    survived: formatDuration(result.timeTaken),
+  });
   const visible = gameState.gameOver
     && !failureOverlayDismissed
     && gameState.failureSequenceElapsed >= pressureFailureSettings.failureMessageDelay;
@@ -695,8 +838,13 @@ campaignContinueButton.addEventListener("click", () => {
   }
 });
 campaignReplayButton.addEventListener("click", handleRestartLevel);
-campaignChooseLevelButton.addEventListener("click", openCampaignLevelList);
+campaignViewResultsButton.addEventListener("click", showCampaignResults);
 campaignMenuButton.addEventListener("click", returnToMainMenu);
+replayCampaignButton.addEventListener("click", () => {
+  const firstLevelId = campaign.resetCampaign();
+  beginLevelTransition(firstLevelId);
+});
+campaignResultsMenuButton.addEventListener("click", returnToMainMenu);
 
 function resizeCanvas() {
   const nextPixelRatio = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.maxDevicePixelRatio);
@@ -726,13 +874,17 @@ function gameLoop(timestamp) {
     if (levelTransition.active) {
       updateLevelTransition(elapsedTime);
     } else if (gameState.gameOver) {
+      update(gameState, deltaTime, GAME_CONFIG);
       updatePressureFailure(gameState, deltaTime, pressureFailureSettings);
+    } else if (gameState.gameWon) {
+      update(gameState, deltaTime, GAME_CONFIG);
     } else if (!gameState.gameWon && !gameState.gamePaused) {
       startGameTimer(gameState);
       const timerUpdate = updateGameTimer(gameState, elapsedTime);
       audioManager.handleTimerWarnings(timerUpdate.warnings);
       if (timerUpdate.expired) {
         clearPressedKeys();
+        updateMissionProgress(gameState, energyTube);
       } else {
         update(gameState, deltaTime, GAME_CONFIG);
         if (updateIcebergs(gameState, deltaTime, icebergSettings)) {
@@ -817,9 +969,10 @@ function gameLoop(timestamp) {
     if (gameState.gameWon && !campaignCompletionHandled) {
       audioManager.playSfx("levelComplete");
       audioManager.playMusic("victory");
-      const result = campaign.completeCurrentLevel(currentLevel);
+      const levelResult = getLevelResults();
+      const result = campaign.completeCurrentLevel(currentLevel, levelResult);
       campaignCompletionHandled = true;
-      showCampaignCompletion(result);
+      showCampaignCompletion(result, levelResult);
     }
 
     updatePressureHud(pressureHud, gameState, pressureFailureSettings);

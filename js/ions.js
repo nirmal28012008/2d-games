@@ -317,6 +317,7 @@ export function spawnIon(state, config) {
   }
 
   state.ions.push(ion);
+  state.mission?.metrics?.spawnedIonIds?.add(ion.id);
   return ion;
 }
 

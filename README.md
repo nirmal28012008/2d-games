@@ -24,6 +24,7 @@ Fjordbound is an HTML5 Canvas puzzle-survival game with a responsive rendering l
 - `js/missions.js` configures the five mission presets, manages countdown/pause state, tracks unique objective events, evaluates completion, and triggers timeout failure.
 - `js/mission-hud.js` renders the active mission, timer warnings, and objective progress in screen space.
 - `js/campaign-manager.js` resolves five level configurations and tracks the current, completed, and unlocked campaign levels.
+- `js/results.js` calculates cached level-end statistics and aggregates first-completion results for the campaign finale.
 - `js/menu.js` connects menu navigation and campaign-driven level cards to the existing campaign manager and gameplay start callback.
 - `js/settings.js` validates and persists audio volume/mute, fullscreen, particle, and screen-shake preferences in local storage.
 - `js/audio-manager.js` synthesizes original ambient music and sound effects with Web Audio, crossfades game states, applies saved volume settings, and continues silently when Web Audio is unavailable.
@@ -37,7 +38,7 @@ Fjordbound is an HTML5 Canvas puzzle-survival game with a responsive rendering l
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, decorative floating ice, shared iceberg array, route metrics, and collision-effect state.
 - `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, generated icebergs, route obstruction highlights, collision particles, and active magnetic fields, plus animated water, fog, decorative floating ice, and snow.
-- `js/main.js` connects the modules, gates gameplay behind the front end, handles movement and field keys, prepares the high-DPI canvas and active level, updates gameplay systems, and manages campaign transitions, audio events, restart, completion, and failure.
+- `js/main.js` connects the modules, gates gameplay behind the front end, handles movement and field keys, prepares the high-DPI canvas and active level, updates gameplay systems, and manages campaign transitions, audio events, restart, completion, failure, and results screens.
 
 ## Run locally
 
@@ -111,5 +112,16 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 4. Complete each level's mandatory mission objectives before time expires. The completion panel should offer the next level and unlock it; completing The Last Ice should mark the campaign complete.
 5. Fail a mission and confirm no further level unlocks. Previously completed levels remain replayable.
 6. Confirm the campaign progress HUD and level list remain fixed to the screen during camera movement and that the browser Console has no errors.
+
+## Verify level results and campaign completion
+
+1. Complete a level's mandatory objectives and confirm the victory panel reports the score, remaining time, ion totals, pressure peak, obstruction totals, and mission completion percentage.
+2. Continue to the next unlocked level, replay a completed level, and verify campaign unlocks are unchanged.
+3. Fail by pressure redline or timer expiry and confirm the failure panel displays the matching reason and final run statistics. Failure must not unlock a level.
+4. Complete all five levels in one campaign run. The Level 5 victory panel should offer **VIEW CAMPAIGN RESULTS**; the finale reports the actual first-completion score, ion totals, elapsed time, success rate, and best-performing level.
+5. From the campaign results screen, choose **REPLAY CAMPAIGN** and confirm the campaign restarts at Level 1 with fresh progress. **RETURN TO MAIN MENU** should return without refreshing the page.
+6. Confirm score rewards are applied once per focused/lost ion and once per level completion; replaying a completed level must not add another campaign result.
+
+Scoring values are configured in `js/config.js`. Objective-specific rewards remain part of the existing mission configuration. Campaign results are retained in memory for the active page session and use each level's first successful completion.
 
 Campaign progress is kept for the current page session; refreshing the browser starts a new campaign.

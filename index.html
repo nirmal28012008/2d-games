@@ -450,12 +450,21 @@
           aria-hidden="true"
         >
           <div class="failure-overlay__panel">
-            <p class="failure-overlay__eyebrow" data-failure-eyebrow>CONTAINMENT FAILURE</p>
-            <h2 data-failure-title>PRESSURE REDLINE BREACH</h2>
+            <p class="failure-overlay__eyebrow" data-failure-eyebrow>END OF EXPEDITION</p>
+            <h2 data-failure-title>MISSION FAILED</h2>
+            <p class="failure-overlay__reason" data-failure-reason>CRITICAL PRESSURE REDLINE</p>
             <p data-failure-message>Quadrupole stabilization lost.</p>
+            <dl class="end-results__grid" data-failure-results>
+              <div><dt>Final score</dt><dd data-failure-stat="score">0</dd></div>
+              <div><dt>Ions spawned</dt><dd data-failure-stat="spawned">0</dd></div>
+              <div><dt>Ions focused</dt><dd data-failure-stat="focused">0</dd></div>
+              <div><dt>Ions lost</dt><dd data-failure-stat="lost">0</dd></div>
+              <div><dt>Maximum pressure</dt><dd data-failure-stat="pressure">0 / 100</dd></div>
+              <div><dt>Time survived</dt><dd data-failure-stat="survived">00:00</dd></div>
+            </dl>
             <div class="campaign-overlay__actions">
-              <button type="button" data-failure-restart>RESTART LEVEL</button>
-              <button type="button" data-failure-levels>CHOOSE LEVEL</button>
+              <button type="button" data-failure-restart>RETRY LEVEL</button>
+              <button type="button" data-failure-levels>LEVEL SELECTION</button>
               <button type="button" data-failure-menu>MAIN MENU</button>
             </div>
           </div>
@@ -470,14 +479,53 @@
           aria-labelledby="campaign-overlay-title"
         >
           <div class="campaign-overlay__panel">
-            <p class="campaign-overlay__eyebrow" data-campaign-overlay-eyebrow>LEVEL COMPLETE</p>
-            <h2 id="campaign-overlay-title" data-campaign-overlay-title>FROZEN PASSAGE COMPLETE</h2>
-            <p data-campaign-overlay-message>The next level is unlocked.</p>
+            <p class="campaign-overlay__eyebrow" data-campaign-overlay-eyebrow>LEVEL VICTORY</p>
+            <h2 id="campaign-overlay-title" data-campaign-overlay-title>MISSION COMPLETED</h2>
+            <p class="campaign-overlay__level" data-level-result-title>LEVEL 1 · FROZEN PASSAGE</p>
+            <p data-campaign-overlay-message>The objectives are complete and the passage is secure.</p>
+            <dl class="end-results__grid" data-victory-results>
+              <div><dt>Final score</dt><dd data-victory-stat="score">0</dd></div>
+              <div><dt>Time remaining</dt><dd data-victory-stat="remaining">00:00</dd></div>
+              <div><dt>Ions spawned</dt><dd data-victory-stat="spawned">0</dd></div>
+              <div><dt>Ions focused</dt><dd data-victory-stat="focused">0</dd></div>
+              <div><dt>Ions lost</dt><dd data-victory-stat="lost">0</dd></div>
+              <div><dt>Maximum pressure</dt><dd data-victory-stat="pressure">0 / 100</dd></div>
+              <div><dt>Iceberg obstructions</dt><dd data-victory-stat="obstructions">0</dd></div>
+              <div><dt>Cleared obstructions</dt><dd data-victory-stat="cleared">0</dd></div>
+              <div><dt>Mission completion</dt><dd data-victory-stat="completion">0%</dd></div>
+            </dl>
             <div class="campaign-overlay__actions">
               <button type="button" data-campaign-continue>CONTINUE CAMPAIGN</button>
+              <button type="button" data-campaign-view-results hidden>VIEW CAMPAIGN RESULTS</button>
               <button type="button" data-campaign-replay>REPLAY LEVEL</button>
-              <button type="button" data-campaign-choose-level>CHOOSE LEVEL</button>
               <button type="button" data-campaign-menu>MAIN MENU</button>
+            </div>
+          </div>
+        </div>
+        <div
+          class="campaign-results-overlay"
+          id="campaign-results-overlay"
+          data-visible="false"
+          aria-hidden="true"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="campaign-results-title"
+        >
+          <div class="campaign-results-overlay__panel">
+            <p class="campaign-overlay__eyebrow">THE FIVE PASSAGES</p>
+            <h2 id="campaign-results-title">FJORDBOUND — CAMPAIGN COMPLETE</h2>
+            <p>All five levels are complete. The fjord is yours.</p>
+            <dl class="end-results__grid end-results__grid--campaign">
+              <div><dt>Levels completed</dt><dd data-campaign-stat="levels">0 / 5</dd></div>
+              <div><dt>Total campaign score</dt><dd data-campaign-stat="score">0</dd></div>
+              <div><dt>Total ions focused</dt><dd data-campaign-stat="focused">0</dd></div>
+              <div><dt>Total time played</dt><dd data-campaign-stat="time">00:00</dd></div>
+              <div><dt>Overall success rate</dt><dd data-campaign-stat="success">0%</dd></div>
+              <div><dt>Best-performing level</dt><dd data-campaign-stat="best">—</dd></div>
+            </dl>
+            <div class="campaign-overlay__actions">
+              <button type="button" data-replay-campaign>REPLAY CAMPAIGN</button>
+              <button type="button" data-campaign-results-menu>RETURN TO MAIN MENU</button>
             </div>
           </div>
         </div>

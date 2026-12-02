@@ -1,3 +1,5 @@
+import { calculateCampaignResults } from "./results.js";
+
 const LEVEL_PRESET_GROUPS = Object.freeze([
   "camera",
   "player",
@@ -90,9 +92,11 @@ export function createCampaignManager(config) {
 
   const levelById = new Map(levels.map((level) => [level.id, level]));
   const completedLevels = new Set();
+  const completedLevelResults = new Map();
   const unlockedLevels = new Set([levelOrder[0]]);
   let currentLevelId = levelOrder[0];
   let campaignCompleted = false;
+  let campaignResults = null;
 
   function getContinueLevelId() {
     if (campaignCompleted) {
@@ -140,6 +144,9 @@ export function createCampaignManager(config) {
     },
     getProgress,
     getContinueLevelId,
+    getCampaignResults() {
+      return campaignResults;
+    },
     isLevelUnlocked(levelId) {
       return unlockedLevels.has(levelId);
     },
@@ -153,12 +160,20 @@ export function createCampaignManager(config) {
       currentLevelId = levelId;
       return true;
     },
-    completeCurrentLevel(levelId = currentLevelId) {
+    completeCurrentLevel(levelId = currentLevelId, levelResult = null) {
       if (levelId !== currentLevelId) {
         throw new RangeError("Only the active campaign level can be completed.");
       }
       if (!unlockedLevels.has(levelId)) {
         throw new RangeError(`Campaign level "${levelId}" is locked.`);
+      }
+      if (levelResult) {
+        if (levelResult.levelId !== levelId || levelResult.outcome !== "VICTORY") {
+          throw new TypeError("Only a victory result for the active level can be recorded.");
+        }
+        if (!completedLevelResults.has(levelId)) {
+          completedLevelResults.set(levelId, levelResult);
+        }
       }
 
       completedLevels.add(levelId);
@@ -168,12 +183,29 @@ export function createCampaignManager(config) {
         unlockedLevels.add(nextLevelId);
       }
       campaignCompleted = completedLevels.size === levels.length;
+      if (campaignCompleted && !campaignResults) {
+        campaignResults = calculateCampaignResults(
+          Array.from(completedLevelResults.values()),
+          levelOrder,
+        );
+      }
       return {
         completedLevelId: levelId,
         nextLevelId: getContinueLevelId(),
         campaignCompleted,
         progress: getProgress(),
+        campaignResults,
       };
+    },
+    resetCampaign() {
+      completedLevels.clear();
+      completedLevelResults.clear();
+      unlockedLevels.clear();
+      unlockedLevels.add(levelOrder[0]);
+      currentLevelId = levelOrder[0];
+      campaignCompleted = false;
+      campaignResults = null;
+      return currentLevelId;
     },
   };
 }
