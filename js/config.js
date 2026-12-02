@@ -19,11 +19,11 @@ function createLevelCameraPreset() {
   });
 }
 
-function createLevelPlayerPreset() {
+function createLevelPlayerPreset(x = CANVAS_WIDTH / 2, y = CANVAS_HEIGHT * 0.6) {
   return Object.freeze({
     spawn: Object.freeze({
-      x: CANVAS_WIDTH / 2,
-      y: CANVAS_HEIGHT * 0.6,
+      x,
+      y,
     }),
   });
 }
@@ -287,10 +287,165 @@ function createMissionObjective(
   });
 }
 
-function createMissionPreset(name, difficulty, duration, objectives) {
+function createEnvironmentPreset(overrides) {
+  const {
+    skyTop,
+    skyMiddle,
+    skyHorizon,
+    auroraRgb,
+    auroraOpacity,
+    waterHighlightRgb,
+    waterHighlightOpacity,
+    fogRgb,
+    fogOpacity,
+    waterHighlightSpeed,
+    fogDriftSpeed,
+    snowFallSpeed,
+    snowDriftSpeed,
+    floatingIceSpeed,
+  } = overrides;
+
   return Object.freeze({
-    name,
-    difficulty,
+    sky: Object.freeze([skyTop, skyMiddle, skyHorizon]),
+    auroraRgb,
+    auroraOpacity,
+    waterHighlightRgb,
+    waterHighlightOpacity,
+    fogRgb,
+    fogOpacity,
+    waterHighlightSpeed,
+    fogDriftSpeed,
+    snowFallSpeed,
+    snowDriftSpeed,
+    floatingIceSpeed,
+  });
+}
+
+const CAMPAIGN_LEVEL_ORDER = Object.freeze([
+  "frozenPassage",
+  "shiftingCurrents",
+  "calvingFrontier",
+  "pressureAbyss",
+  "theLastIce",
+]);
+
+const CAMPAIGN_LEVELS = Object.freeze({
+  frozenPassage: Object.freeze({
+    id: "frozenPassage",
+    name: "Frozen Passage",
+    difficulty: "Beginner",
+    environment: createEnvironmentPreset({
+      skyTop: "#081c31",
+      skyMiddle: "#17394f",
+      skyHorizon: "#456b79",
+      auroraRgb: "104, 196, 199",
+      auroraOpacity: 0.22,
+      waterHighlightRgb: "172, 231, 231",
+      waterHighlightOpacity: 0.23,
+      fogRgb: "185, 225, 224",
+      fogOpacity: 0.2,
+      waterHighlightSpeed: 0.8,
+      fogDriftSpeed: 13,
+      snowFallSpeed: 28,
+      snowDriftSpeed: 8,
+      floatingIceSpeed: 5,
+    }),
+  }),
+  shiftingCurrents: Object.freeze({
+    id: "shiftingCurrents",
+    name: "Shifting Currents",
+    difficulty: "Easy–Medium",
+    environment: createEnvironmentPreset({
+      skyTop: "#0a1a31",
+      skyMiddle: "#1d3b57",
+      skyHorizon: "#527185",
+      auroraRgb: "105, 179, 218",
+      auroraOpacity: 0.2,
+      waterHighlightRgb: "142, 218, 237",
+      waterHighlightOpacity: 0.25,
+      fogRgb: "159, 211, 226",
+      fogOpacity: 0.18,
+      waterHighlightSpeed: 1.05,
+      fogDriftSpeed: 16,
+      snowFallSpeed: 31,
+      snowDriftSpeed: 10,
+      floatingIceSpeed: 5.8,
+    }),
+  }),
+  calvingFrontier: Object.freeze({
+    id: "calvingFrontier",
+    name: "Calving Frontier",
+    difficulty: "Medium",
+    environment: createEnvironmentPreset({
+      skyTop: "#10192f",
+      skyMiddle: "#27364f",
+      skyHorizon: "#5c6e7c",
+      auroraRgb: "178, 157, 208",
+      auroraOpacity: 0.2,
+      waterHighlightRgb: "180, 218, 228",
+      waterHighlightOpacity: 0.21,
+      fogRgb: "190, 202, 221",
+      fogOpacity: 0.19,
+      waterHighlightSpeed: 1.2,
+      fogDriftSpeed: 19,
+      snowFallSpeed: 35,
+      snowDriftSpeed: 11,
+      floatingIceSpeed: 6.2,
+    }),
+  }),
+  pressureAbyss: Object.freeze({
+    id: "pressureAbyss",
+    name: "Pressure Abyss",
+    difficulty: "Hard",
+    environment: createEnvironmentPreset({
+      skyTop: "#061426",
+      skyMiddle: "#122c46",
+      skyHorizon: "#38596d",
+      auroraRgb: "73, 156, 196",
+      auroraOpacity: 0.17,
+      waterHighlightRgb: "117, 194, 215",
+      waterHighlightOpacity: 0.18,
+      fogRgb: "139, 183, 204",
+      fogOpacity: 0.16,
+      waterHighlightSpeed: 1.35,
+      fogDriftSpeed: 22,
+      snowFallSpeed: 39,
+      snowDriftSpeed: 13,
+      floatingIceSpeed: 6.8,
+    }),
+  }),
+  theLastIce: Object.freeze({
+    id: "theLastIce",
+    name: "The Last Ice",
+    difficulty: "Expert",
+    environment: createEnvironmentPreset({
+      skyTop: "#041322",
+      skyMiddle: "#15334a",
+      skyHorizon: "#648494",
+      auroraRgb: "120, 218, 226",
+      auroraOpacity: 0.27,
+      waterHighlightRgb: "194, 239, 238",
+      waterHighlightOpacity: 0.28,
+      fogRgb: "194, 230, 229",
+      fogOpacity: 0.22,
+      waterHighlightSpeed: 1.55,
+      fogDriftSpeed: 26,
+      snowFallSpeed: 43,
+      snowDriftSpeed: 15,
+      floatingIceSpeed: 7.4,
+    }),
+  }),
+});
+
+function createMissionPreset(levelId, duration, objectives) {
+  const level = CAMPAIGN_LEVELS[levelId];
+  if (!level) {
+    throw new RangeError(`Unknown campaign level "${levelId}".`);
+  }
+
+  return Object.freeze({
+    name: level.name,
+    difficulty: level.difficulty,
     duration,
     objectives: Object.freeze(objectives),
   });
@@ -319,6 +474,11 @@ export const GAME_CONFIG = Object.freeze({
       theLastIce: createLevelCameraPreset(),
     }),
   }),
+  campaign: Object.freeze({
+    levelOrder: CAMPAIGN_LEVEL_ORDER,
+    levels: CAMPAIGN_LEVELS,
+    transitionDuration: 0.38,
+  }),
   player: Object.freeze({
     width: 78,
     height: 64,
@@ -339,16 +499,23 @@ export const GAME_CONFIG = Object.freeze({
       Object.freeze([0.97, 0.23, 0.78]),
     ]),
     levels: Object.freeze({
-      frozenPassage: createLevelPlayerPreset(),
-      shiftingCurrents: createLevelPlayerPreset(),
-      calvingFrontier: createLevelPlayerPreset(),
-      pressureAbyss: createLevelPlayerPreset(),
-      theLastIce: createLevelPlayerPreset(),
+      frozenPassage: createLevelPlayerPreset(CANVAS_WIDTH * 0.5, CANVAS_HEIGHT * 0.6),
+      shiftingCurrents: createLevelPlayerPreset(CANVAS_WIDTH * 0.485, CANVAS_HEIGHT * 0.62),
+      calvingFrontier: createLevelPlayerPreset(CANVAS_WIDTH * 0.515, CANVAS_HEIGHT * 0.64),
+      pressureAbyss: createLevelPlayerPreset(CANVAS_WIDTH * 0.475, CANVAS_HEIGHT * 0.66),
+      theLastIce: createLevelPlayerPreset(CANVAS_WIDTH * 0.525, CANVAS_HEIGHT * 0.67),
     }),
   }),
   magneticFields: Object.freeze({
     minimumStrength: 0,
     maximumStrength: 100,
+    levels: Object.freeze({
+      frozenPassage: Object.freeze({ initialStrength: 64 }),
+      shiftingCurrents: Object.freeze({ initialStrength: 58 }),
+      calvingFrontier: Object.freeze({ initialStrength: 54 }),
+      pressureAbyss: Object.freeze({ initialStrength: 48 }),
+      theLastIce: Object.freeze({ initialStrength: 44 }),
+    }),
     minimumRadius: 20,
     maximumRadius: 72,
     minimumOpacity: 0.035,
@@ -394,11 +561,34 @@ export const GAME_CONFIG = Object.freeze({
   }),
   magneticInteraction: Object.freeze({
     levels: Object.freeze({
-      frozenPassage: createMagneticInteractionPreset(),
-      shiftingCurrents: createMagneticInteractionPreset(),
-      calvingFrontier: createMagneticInteractionPreset(),
-      pressureAbyss: createMagneticInteractionPreset(),
-      theLastIce: createMagneticInteractionPreset(),
+      frozenPassage: createMagneticInteractionPreset({
+        magneticInfluenceRadius: 88,
+        maximumIonVelocity: 88,
+      }),
+      shiftingCurrents: createMagneticInteractionPreset({
+        magneticInfluenceRadius: 76,
+        maximumIonVelocity: 96,
+      }),
+      calvingFrontier: createMagneticInteractionPreset({
+        magneticForceMultiplier: 46000,
+        maximumMagneticForce: 82,
+        magneticInfluenceRadius: 68,
+        maximumIonVelocity: 104,
+      }),
+      pressureAbyss: createMagneticInteractionPreset({
+        magneticForceMultiplier: 43000,
+        maximumMagneticForce: 76,
+        magneticInfluenceRadius: 60,
+        maximumIonVelocity: 110,
+        magneticDamping: 2.8,
+      }),
+      theLastIce: createMagneticInteractionPreset({
+        magneticForceMultiplier: 41000,
+        maximumMagneticForce: 72,
+        magneticInfluenceRadius: 54,
+        maximumIonVelocity: 116,
+        magneticDamping: 3,
+      }),
     }),
   }),
   energyTube: Object.freeze({
@@ -683,7 +873,7 @@ export const GAME_CONFIG = Object.freeze({
   missions: Object.freeze({
     warningThresholds: Object.freeze([60, 30, 10]),
     levels: Object.freeze({
-      frozenPassage: createMissionPreset("Frozen Passage", "Beginner", 180, [
+      frozenPassage: createMissionPreset("frozenPassage", 180, [
         createMissionObjective(
           "focus-ions",
           "Focus 10 ions",
@@ -710,7 +900,7 @@ export const GAME_CONFIG = Object.freeze({
           null,
         ),
       ]),
-      shiftingCurrents: createMissionPreset("Shifting Currents", "Easy–Medium", 200, [
+      shiftingCurrents: createMissionPreset("shiftingCurrents", 200, [
         createMissionObjective(
           "focus-ions",
           "Focus 20 ions",
@@ -738,7 +928,7 @@ export const GAME_CONFIG = Object.freeze({
           150,
         ),
       ]),
-      calvingFrontier: createMissionPreset("Calving Frontier", "Medium", 210, [
+      calvingFrontier: createMissionPreset("calvingFrontier", 210, [
         createMissionObjective(
           "focus-ions",
           "Focus 25 ions",
@@ -766,7 +956,7 @@ export const GAME_CONFIG = Object.freeze({
           null,
         ),
       ]),
-      pressureAbyss: createMissionPreset("Pressure Abyss", "Hard", 240, [
+      pressureAbyss: createMissionPreset("pressureAbyss", 240, [
         createMissionObjective(
           "focus-ions",
           "Focus 30 ions",
@@ -801,7 +991,7 @@ export const GAME_CONFIG = Object.freeze({
           1,
         ),
       ]),
-      theLastIce: createMissionPreset("The Last Ice", "Final Challenge", 270, [
+      theLastIce: createMissionPreset("theLastIce", 270, [
         createMissionObjective(
           "focus-ions",
           "Focus 40 ions",
@@ -847,23 +1037,58 @@ export const GAME_CONFIG = Object.freeze({
       frozenPassage: createIonSpawnPreset([
         [0.52, 0.42], [0.56, 0.48], [0.52, 0.59],
         [0.49, 0.7], [0.59, 0.82], [0.67, 0.91],
-      ]),
+      ], {
+        maximumActiveIons: 20,
+        spawnInterval: 2.8,
+        baseSpeed: 36,
+        minimumSpeed: 26,
+        maximumSpeed: 46,
+        pathFollowingStrength: 5.8,
+      }),
       shiftingCurrents: createIonSpawnPreset([
         [0.53, 0.42], [0.56, 0.47], [0.54, 0.58],
         [0.46, 0.69], [0.62, 0.81], [0.66, 0.91],
-      ]),
+      ], {
+        maximumActiveIons: 24,
+        spawnInterval: 2.2,
+        baseSpeed: 43,
+        minimumSpeed: 33,
+        maximumSpeed: 56,
+        pathFollowingStrength: 5.3,
+      }),
       calvingFrontier: createIonSpawnPreset([
         [0.52, 0.42], [0.54, 0.49], [0.51, 0.6],
         [0.52, 0.71], [0.64, 0.83], [0.67, 0.92],
-      ]),
+      ], {
+        maximumActiveIons: 28,
+        spawnInterval: 1.7,
+        baseSpeed: 50,
+        minimumSpeed: 39,
+        maximumSpeed: 66,
+        pathFollowingStrength: 4.9,
+      }),
       pressureAbyss: createIonSpawnPreset([
         [0.53, 0.42], [0.56, 0.48], [0.5, 0.59],
         [0.48, 0.7], [0.62, 0.82], [0.66, 0.92],
-      ]),
+      ], {
+        maximumActiveIons: 30,
+        spawnInterval: 1.5,
+        baseSpeed: 55,
+        minimumSpeed: 43,
+        maximumSpeed: 72,
+        pathFollowingStrength: 4.5,
+      }),
       theLastIce: createIonSpawnPreset([
         [0.52, 0.42], [0.55, 0.48], [0.49, 0.6],
         [0.53, 0.71], [0.65, 0.83], [0.67, 0.92],
-      ]),
+      ], {
+        maximumActiveIons: 34,
+        spawnInterval: 1.25,
+        baseSpeed: 60,
+        minimumSpeed: 47,
+        maximumSpeed: 79,
+        pathFollowingStrength: 4.2,
+      }),
     }),
   }),
   title: "Fjordbound",

@@ -1,6 +1,6 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable energy tube, central pressure simulation, a mission timer and objective HUD, a one-shot redline failure sequence, and drifting iceberg obstacles. Icebergs collide with the rig and ions, obstruct individual tube segments, stall focused ions, and add pressure while the route is blocked. Five mission presets are configured; level selection and progression are not implemented.
+Fjordbound is a single-screen HTML5 Canvas puzzle-survival game with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable energy tube, central pressure simulation, mission objectives and timer, redline failure sequence, and drifting iceberg obstacles. Icebergs collide with the rig and ions, obstruct individual tube segments, stall focused ions, and add pressure while the route is blocked. Five campaign levels share the same gameplay systems, with unlocks, replay, restart, and in-page level transitions.
 
 ## Project files
 
@@ -23,6 +23,8 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/pressure-hud.js` presents the live pressure value, percentage, warning state, and animated gauge in screen space.
 - `js/missions.js` configures the five mission presets, manages countdown/pause state, tracks unique objective events, evaluates completion, and triggers timeout failure.
 - `js/mission-hud.js` renders the active mission, timer warnings, and objective progress in screen space.
+- `js/campaign-manager.js` resolves five level configurations and tracks the current, completed, and unlocked campaign levels.
+- `js/campaign-hud.js` renders campaign progress and the level selection list in screen space.
 - `js/pressure-debug-renderer.js` displays the pressure-source breakdown and current pressure in screen space while pressure debugging is enabled.
 - `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
 - `js/focusing-hud.js` displays active, approaching, focused, and lost ion counts with the current focusing success percentage.
@@ -32,7 +34,7 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, decorative floating ice, shared iceberg array, route metrics, and collision-effect state.
 - `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, generated icebergs, route obstruction highlights, collision particles, and active magnetic fields, plus animated water, fog, decorative floating ice, and snow.
-- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas, level camera and tube, updates focusing, iceberg, route-obstruction, and pressure systems, freezes gameplay after a redline breach, and keeps rendering the failure sequence.
+- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas and active level, updates gameplay systems, and manages campaign transitions, restart, completion, and failure.
 
 ## Run locally
 
@@ -65,7 +67,7 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 23. At 70%, confirm the danger state; at 90%, confirm the critical warning and red screen-edge glow. Lower pressure below 90% to verify the critical warning clears.
 24. At 100%, verify the one-shot redline sequence, brief shake and machine-light flicker, then the persistent failure message. Player controls and ion updates stop, while the scene continues rendering.
 25. No audio engine is present. A future audio module can subscribe to the `fjordbound:pressure-critical` window event; it fires once when pressure enters the critical range.
-26. Open the browser developer tools Console and confirm there are no errors. Level progression and victory conditions are not implemented.
+26. Open the browser developer tools Console and confirm there are no errors.
 
 ## Verify the mission timer and objectives
 
@@ -74,5 +76,16 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 3. Resume with `Esc` and confirm the countdown continues. At 60, 30, and 10 seconds, the HUD should show each warning once.
 4. Focus ions and observe the objective counts. Focused-ion and obstruction progress should persist after the associated entity is removed; route-clearing progress should count a segment once.
 5. To verify timeout and the failure overlay quickly, temporarily reduce the selected mission's `duration` in `js/config.js` and reload. The timer should stop at zero, gameplay should freeze, and the overlay should report `TIME EXPIRED`.
-6. To load another preset for local testing, change `currentLevel` in `js/main.js` to `shiftingCurrents`, `calvingFrontier`, `pressureAbyss`, or `theLastIce`; each preset supplies its own duration, difficulty, and objectives.
-7. Confirm a pressure redline still uses the existing failure sequence and displays `PRESSURE REDLINE BREACH`. Mission completion stops the simulation and timer and marks the mission `COMPLETE`; no level transition or victory screen is included.
+6. To test another mission preset, open **CAMPAIGN** and select an unlocked level; each level supplies its own duration, difficulty, and objectives.
+7. Confirm a pressure redline still uses the existing failure sequence and displays `PRESSURE REDLINE BREACH`. Completing the mandatory objectives stops the simulation and timer, marks the level complete, and opens the campaign completion panel.
+
+## Verify the five-level campaign
+
+1. Start the page and open **CAMPAIGN**. Frozen Passage should be unlocked; the other four levels should be disabled.
+2. Select an unlocked level and confirm its name, difficulty, tube layout, rig setup, ion settings, iceberg settings, pressure tuning, and mission configuration load without refreshing the page.
+3. Use **RESTART LEVEL** and confirm the level-specific simulation resets while unlocked and completed campaign progress remains intact.
+4. Complete each level's mandatory mission objectives before time expires. The completion panel should offer the next level and unlock it; completing The Last Ice should mark the campaign complete.
+5. Fail a mission and confirm no further level unlocks. Previously completed levels remain replayable.
+6. Confirm the campaign progress HUD and level list remain fixed to the screen during camera movement and that the browser Console has no errors.
+
+Campaign progress is kept for the current page session; refreshing the browser starts a new campaign.

@@ -73,6 +73,7 @@ export function createMissionHud(root, mission) {
   }
 
   const objectiveList = requiredElement(root, "[data-mission-objectives]");
+  objectiveList.replaceChildren();
   const objectiveElements = mission.objectives.map((objective) => {
     const elements = createObjectiveElement(objective);
     objectiveList.append(elements.item);

@@ -266,7 +266,7 @@ function drawFloatingIce(context, floe, time) {
   context.restore();
 }
 
-function drawWaterHighlights(context, width, height, time, speed) {
+function drawWaterHighlights(context, width, height, time, environment) {
   context.save();
   traceFjordChannel(context, width, height);
   context.clip();
@@ -277,17 +277,17 @@ function drawWaterHighlights(context, width, height, time, speed) {
     const y = height * (0.42 + progress * 0.52);
     const centerX = width * (
       0.49 + progress * 0.045
-      + Math.sin(time * speed + line * 0.9) * (0.008 + progress * 0.008)
+      + Math.sin(time * environment.waterHighlightSpeed + line * 0.9)
+        * (0.008 + progress * 0.008)
     );
     const halfLength = width * (0.025 + progress * 0.055);
-    context.strokeStyle = line % 2 === 0
-      ? "rgba(172, 231, 231, 0.23)"
-      : "rgba(106, 188, 203, 0.2)";
+    const alpha = environment.waterHighlightOpacity * (line % 2 === 0 ? 1 : 0.86);
+    context.strokeStyle = `rgba(${environment.waterHighlightRgb}, ${alpha})`;
     context.lineWidth = 1 + progress * 2.5;
     context.beginPath();
     context.moveTo(centerX - halfLength, y);
     context.quadraticCurveTo(
-      centerX, y + Math.sin(time * speed * 0.7 + line) * 3,
+      centerX, y + Math.sin(time * environment.waterHighlightSpeed * 0.7 + line) * 3,
       centerX + halfLength, y,
     );
     context.stroke();
@@ -295,19 +295,18 @@ function drawWaterHighlights(context, width, height, time, speed) {
   context.restore();
 }
 
-function drawAtmosphere(context, width, height, time, driftSpeed) {
+function drawAtmosphere(context, width, height, time, environment) {
   context.save();
   traceFjordChannel(context, width, height);
   context.clip();
 
   for (let band = 0; band < 2; band += 1) {
     const centerY = height * (0.49 + band * 0.17);
-    const drift = Math.sin(time * 0.12 + band * 2) * driftSpeed;
+    const drift = Math.sin(time * 0.12 + band * 2) * environment.fogDriftSpeed;
     const mist = context.createLinearGradient(0, centerY - 38, 0, centerY + 44);
     mist.addColorStop(0, "rgba(167, 218, 222, 0)");
-    mist.addColorStop(0.45, band === 0
-      ? "rgba(185, 225, 224, 0.2)"
-      : "rgba(151, 204, 211, 0.15)");
+    const alpha = environment.fogOpacity * (band === 0 ? 1 : 0.76);
+    mist.addColorStop(0.45, `rgba(${environment.fogRgb}, ${alpha})`);
     mist.addColorStop(1, "rgba(167, 218, 222, 0)");
     context.fillStyle = mist;
     context.beginPath();
@@ -329,13 +328,13 @@ function drawAtmosphere(context, width, height, time, driftSpeed) {
   context.restore();
 }
 
-function drawBackground(context, config) {
+function drawBackground(context, config, environment) {
   const { canvasWidth: width, canvasHeight: height } = config;
 
   const sky = context.createLinearGradient(0, 0, 0, height * 0.58);
-  sky.addColorStop(0, "#081c31");
-  sky.addColorStop(0.62, "#17394f");
-  sky.addColorStop(1, "#456b79");
+  sky.addColorStop(0, environment.sky[0]);
+  sky.addColorStop(0.62, environment.sky[1]);
+  sky.addColorStop(1, environment.sky[2]);
   context.fillStyle = sky;
   context.fillRect(0, 0, width, height);
 
@@ -343,8 +342,11 @@ function drawBackground(context, config) {
     width * 0.52, height * 0.25, 4,
     width * 0.52, height * 0.25, width * 0.52,
   );
-  aurora.addColorStop(0, "rgba(104, 196, 199, 0.22)");
-  aurora.addColorStop(1, "rgba(68, 148, 166, 0)");
+  aurora.addColorStop(
+    0,
+    `rgba(${environment.auroraRgb}, ${environment.auroraOpacity})`,
+  );
+  aurora.addColorStop(1, `rgba(${environment.auroraRgb}, 0)`);
   context.fillStyle = aurora;
   context.fillRect(0, 0, width, height * 0.6);
 
@@ -367,7 +369,12 @@ function drawBackground(context, config) {
   drawMountains(context, width, height);
 }
 
-export function createBackground(config) {
+export function createBackground(config, level = "frozenPassage") {
+  const levelSettings = config.campaign.levels[level];
+  if (!levelSettings) {
+    throw new RangeError(`Unknown background preset "${level}".`);
+  }
+  const environment = levelSettings.environment;
   const background = document.createElement("canvas");
   background.width = config.canvasWidth;
   background.height = config.canvasHeight;
@@ -386,10 +393,10 @@ export function createBackground(config) {
     throw new Error("The browser could not create the world canvas context.");
   }
 
-  drawBackground(backgroundContext, config);
+  drawBackground(backgroundContext, config, environment);
   drawGlaciers(worldContext, config.canvasWidth, config.canvasHeight);
   drawWater(worldContext, config.canvasWidth, config.canvasHeight);
-  return { background, world };
+  return { background, world, environment };
 }
 
 export function update(state, deltaTime, config) {
@@ -455,8 +462,20 @@ export function render(
   context.save();
   applyCameraTransform(context, camera);
   context.drawImage(scene.world, 0, 0, width, height);
-  drawWaterHighlights(context, width, height, state.environmentTime, config.waterHighlightSpeed);
-  drawAtmosphere(context, width, height, state.environmentTime, config.fogDriftSpeed);
+  drawWaterHighlights(
+    context,
+    width,
+    height,
+    state.environmentTime,
+    scene.environment,
+  );
+  drawAtmosphere(
+    context,
+    width,
+    height,
+    state.environmentTime,
+    scene.environment,
+  );
   drawIcebergs(context, state.icebergs, state.environmentTime);
   if (energyTube) {
     let focusedIonCount = 0;

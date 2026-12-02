@@ -169,6 +169,31 @@
               <strong data-mission-timer>03:00</strong>
             </div>
           </header>
+          <section class="mission-hud__campaign" id="campaign-hud" aria-label="Campaign progression">
+            <div class="campaign-progress__labels">
+              <strong data-campaign-level>LEVEL 1 / 5</strong>
+              <span data-campaign-progress>0 / 5 COMPLETE</span>
+            </div>
+            <div
+              class="campaign-progress__track"
+              data-campaign-progress-bar
+              role="progressbar"
+              aria-label="Completed campaign levels"
+              aria-valuemin="0"
+              aria-valuemax="5"
+              aria-valuenow="0"
+            ><span class="campaign-progress__fill" data-campaign-progress-fill></span></div>
+            <div class="campaign-controls">
+              <button type="button" data-campaign-toggle aria-expanded="false">CAMPAIGN</button>
+              <button type="button" data-campaign-restart>RESTART LEVEL</button>
+            </div>
+            <ol
+              class="campaign-level-list"
+              data-campaign-level-list
+              aria-label="Unlocked campaign levels"
+              hidden
+            ></ol>
+          </section>
           <p
             class="mission-hud__warning"
             data-mission-warning
@@ -227,7 +252,40 @@
             <p class="failure-overlay__eyebrow" data-failure-eyebrow>CONTAINMENT FAILURE</p>
             <h2 data-failure-title>PRESSURE REDLINE BREACH</h2>
             <p data-failure-message>Quadrupole stabilization lost.</p>
+            <div class="campaign-overlay__actions">
+              <button type="button" data-failure-restart>RESTART LEVEL</button>
+              <button type="button" data-failure-levels>CHOOSE LEVEL</button>
+            </div>
           </div>
+        </div>
+        <div
+          class="campaign-overlay"
+          id="campaign-overlay"
+          data-visible="false"
+          aria-hidden="true"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="campaign-overlay-title"
+        >
+          <div class="campaign-overlay__panel">
+            <p class="campaign-overlay__eyebrow" data-campaign-overlay-eyebrow>LEVEL COMPLETE</p>
+            <h2 id="campaign-overlay-title" data-campaign-overlay-title>FROZEN PASSAGE COMPLETE</h2>
+            <p data-campaign-overlay-message>The next level is unlocked.</p>
+            <div class="campaign-overlay__actions">
+              <button type="button" data-campaign-continue>CONTINUE CAMPAIGN</button>
+              <button type="button" data-campaign-replay>REPLAY LEVEL</button>
+              <button type="button" data-campaign-choose-level>CHOOSE LEVEL</button>
+            </div>
+          </div>
+        </div>
+        <div
+          class="level-transition"
+          id="level-transition"
+          data-visible="false"
+          aria-hidden="true"
+        >
+          <p>CHARTING NEXT PASSAGE</p>
+          <strong data-transition-level>LOADING LEVEL</strong>
         </div>
       </section>
       <p class="caption">Focus drifting ions, stabilize pressure, and keep the route open.</p>

@@ -20,14 +20,21 @@ function updateFieldMeasurements(pole, config) {
     + strengthRatio * (config.maximumOpacity - config.minimumOpacity);
 }
 
-export function createPoleStates(config, rigWidth, rigHeight) {
+export function createPoleStates(config, rigWidth, rigHeight, level = null) {
+  const levelSettings = level && config.levels
+    ? config.levels[level]
+    : null;
+  const initialStrength = levelSettings
+    ? levelSettings.initialStrength
+    : null;
+
   return config.poles.map((definition, index) => {
     const pole = {
       id: definition.id,
       name: definition.name,
       polarity: definition.polarity,
       strength: clamp(
-        definition.strength,
+        Number.isFinite(initialStrength) ? initialStrength : definition.strength,
         config.minimumStrength,
         config.maximumStrength,
       ),

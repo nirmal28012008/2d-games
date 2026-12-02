@@ -34,6 +34,7 @@ function createPlayerState(config, level) {
       config.magneticFields || GAME_CONFIG.magneticFields,
       settings.width,
       settings.height,
+      level,
     ),
   };
 
@@ -42,14 +43,27 @@ function createPlayerState(config, level) {
 }
 
 export function createInitialState(config = GAME_CONFIG, level = "frozenPassage") {
+  const campaignLevel = config.campaign
+    ? config.campaign.levels[level]
+    : null;
+  if (config.campaign && !campaignLevel) {
+    throw new RangeError(`Unknown campaign level "${level}".`);
+  }
+  const environment = campaignLevel ? campaignLevel.environment : null;
   const {
     canvasWidth = 1280,
     canvasHeight = 720,
     snowParticleCount = 34,
-    snowFallSpeed = 28,
-    snowDriftSpeed = 8,
-    floatingIceSpeed = 5,
   } = config;
+  const snowFallSpeed = environment
+    ? environment.snowFallSpeed
+    : config.snowFallSpeed || 28;
+  const snowDriftSpeed = environment
+    ? environment.snowDriftSpeed
+    : config.snowDriftSpeed || 8;
+  const floatingIceSpeed = environment
+    ? environment.floatingIceSpeed
+    : config.floatingIceSpeed || 5;
   const pressurePreset = config.centralPressure
     ? config.centralPressure.levels[level]
     : null;
@@ -58,6 +72,7 @@ export function createInitialState(config = GAME_CONFIG, level = "frozenPassage"
     : null;
 
   return {
+    level,
     gameStarted: false,
     gamePaused: false,
     gameOver: false,

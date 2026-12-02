@@ -32,6 +32,12 @@ import { createFocusingHud, updateFocusingHud } from "./focusing-hud.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
 import { createPressureHud, updatePressureHud } from "./pressure-hud.js";
 import { createRouteHud, updateRouteHud } from "./route-hud.js";
+import { createCampaignManager } from "./campaign-manager.js";
+import {
+  createCampaignHud,
+  setCampaignLevelListOpen,
+  updateCampaignHud,
+} from "./campaign-hud.js";
 import {
   createMissionManager,
   pauseGameTimer,
@@ -96,31 +102,47 @@ if (!context) {
   throw new Error("The browser could not create a 2D canvas context.");
 }
 
-const currentLevel = "frozenPassage";
-const gameState = createInitialState(GAME_CONFIG, currentLevel);
-createMissionManager(gameState, GAME_CONFIG, currentLevel);
-const ionSpawnSettings = resolveIonSpawnSettings(GAME_CONFIG, currentLevel);
-const energyTube = createEnergyTube(
-  GAME_CONFIG,
-  currentLevel,
-  GAME_CONFIG.canvasWidth,
-  GAME_CONFIG.canvasHeight,
-);
-const focusingSettings = resolveIonFocusingSettings(GAME_CONFIG, currentLevel);
-const pressureSettings = resolveCentralPressureSettings(GAME_CONFIG, currentLevel);
-const pressureFailureSettings = resolvePressureFailureSettings(GAME_CONFIG, currentLevel);
-const icebergSettings = resolveIcebergSettings(GAME_CONFIG, currentLevel);
-const routeObstructionSettings = resolveRouteObstructionSettings(
-  GAME_CONFIG,
-  currentLevel,
-);
-const camera = createCamera(
-  GAME_CONFIG.camera,
-  currentLevel,
-  GAME_CONFIG.canvasWidth,
-  GAME_CONFIG.canvasHeight,
-);
-const scene = createBackground(GAME_CONFIG);
+const campaign = createCampaignManager(GAME_CONFIG);
+
+function createLevelRuntime(level) {
+  const gameState = createInitialState(GAME_CONFIG, level);
+  createMissionManager(gameState, GAME_CONFIG, level);
+  return {
+    gameState,
+    ionSpawnSettings: resolveIonSpawnSettings(GAME_CONFIG, level),
+    energyTube: createEnergyTube(
+      GAME_CONFIG,
+      level,
+      GAME_CONFIG.canvasWidth,
+      GAME_CONFIG.canvasHeight,
+    ),
+    focusingSettings: resolveIonFocusingSettings(GAME_CONFIG, level),
+    pressureSettings: resolveCentralPressureSettings(GAME_CONFIG, level),
+    pressureFailureSettings: resolvePressureFailureSettings(GAME_CONFIG, level),
+    icebergSettings: resolveIcebergSettings(GAME_CONFIG, level),
+    routeObstructionSettings: resolveRouteObstructionSettings(GAME_CONFIG, level),
+    camera: createCamera(
+      GAME_CONFIG.camera,
+      level,
+      GAME_CONFIG.canvasWidth,
+      GAME_CONFIG.canvasHeight,
+    ),
+    scene: createBackground(GAME_CONFIG, level),
+  };
+}
+
+let currentLevel = campaign.getCurrentLevelId();
+let levelRuntime = createLevelRuntime(currentLevel);
+let gameState = levelRuntime.gameState;
+let ionSpawnSettings = levelRuntime.ionSpawnSettings;
+let energyTube = levelRuntime.energyTube;
+let focusingSettings = levelRuntime.focusingSettings;
+let pressureSettings = levelRuntime.pressureSettings;
+let pressureFailureSettings = levelRuntime.pressureFailureSettings;
+let icebergSettings = levelRuntime.icebergSettings;
+let routeObstructionSettings = levelRuntime.routeObstructionSettings;
+let camera = levelRuntime.camera;
+let scene = levelRuntime.scene;
 const pressedKeys = new Set();
 const fieldHud = createFieldHud(
   document.querySelector("#field-hud"),
@@ -132,9 +154,14 @@ const focusingHud = createFocusingHud(
 );
 const pressureHud = createPressureHud(document.querySelector("#pressure-hud"));
 const routeHud = createRouteHud(document.querySelector("#route-hud"));
-const missionHud = createMissionHud(
-  document.querySelector("#mission-hud"),
-  gameState.mission,
+const missionHudRoot = document.querySelector("#mission-hud");
+let missionHud = createMissionHud(missionHudRoot, gameState.mission);
+const campaignHud = createCampaignHud(
+  document.querySelector("#campaign-hud"),
+  campaign,
+  handleCampaignLevelListToggle,
+  handleCampaignLevelSelect,
+  handleRestartLevel,
 );
 const failureOverlay = document.querySelector("#failure-overlay");
 if (!failureOverlay) {
@@ -146,23 +173,83 @@ const failureMessage = failureOverlay.querySelector("[data-failure-message]");
 if (!failureEyebrow || !failureTitle || !failureMessage) {
   throw new Error("The failure overlay is missing its message elements.");
 }
+const failureRestartButton = failureOverlay.querySelector("[data-failure-restart]");
+const failureLevelsButton = failureOverlay.querySelector("[data-failure-levels]");
+const campaignOverlay = document.querySelector("#campaign-overlay");
+const campaignOverlayEyebrow = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-overlay-eyebrow]")
+  : null;
+const campaignOverlayTitle = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-overlay-title]")
+  : null;
+const campaignOverlayMessage = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-overlay-message]")
+  : null;
+const campaignContinueButton = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-continue]")
+  : null;
+const campaignReplayButton = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-replay]")
+  : null;
+const campaignChooseLevelButton = campaignOverlay
+  ? campaignOverlay.querySelector("[data-campaign-choose-level]")
+  : null;
+const transitionOverlay = document.querySelector("#level-transition");
+const transitionLevel = transitionOverlay
+  ? transitionOverlay.querySelector("[data-transition-level]")
+  : null;
+if (
+  !failureRestartButton
+  || !failureLevelsButton
+  || !campaignOverlay
+  || !campaignOverlayEyebrow
+  || !campaignOverlayTitle
+  || !campaignOverlayMessage
+  || !campaignContinueButton
+  || !campaignReplayButton
+  || !campaignChooseLevelButton
+  || !transitionOverlay
+  || !transitionLevel
+) {
+  throw new Error("Campaign and transition UI markup is incomplete.");
+}
+let campaignCompletionHandled = false;
+let failureOverlayDismissed = false;
+let campaignMenuOwnsPause = false;
+const levelTransition = {
+  active: false,
+  phase: "out",
+  elapsed: 0,
+  targetLevelId: null,
+};
 let pixelRatio = 0;
 
 function handleKeyDown(event) {
-  if (gameState.gameOver || gameState.gameWon) {
-    if (event.code.startsWith("Arrow")) {
-      event.preventDefault();
-    }
-    return;
-  }
-
   if (event.code === "Escape" && !event.repeat) {
     event.preventDefault();
+    if (!campaignHud.levelList.hidden) {
+      setCampaignLevelListOpen(campaignHud, false);
+      handleCampaignLevelListToggle(false);
+      return;
+    }
+    if (gameState.gameOver || gameState.gameWon || levelTransition.active) {
+      return;
+    }
     if (gameState.gamePaused) {
       resumeGameTimer(gameState);
     } else {
       pauseGameTimer(gameState);
       clearPressedKeys();
+    }
+    return;
+  }
+
+  if (levelTransition.active) {
+    return;
+  }
+  if (gameState.gameOver || gameState.gameWon) {
+    if (event.code.startsWith("Arrow")) {
+      event.preventDefault();
     }
     return;
   }
@@ -238,6 +325,173 @@ function clearPressedKeys() {
   pressedKeys.clear();
 }
 
+function updateInitialHud() {
+  updateRouteStatus(gameState, energyTube);
+  updateFieldHud(fieldHud, gameState.player.poles);
+  updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
+  updateRouteHud(routeHud, gameState.routeStatus);
+  updatePressureHud(pressureHud, gameState, pressureFailureSettings);
+  updateMissionHud(missionHud, gameState);
+  updateCampaignHud(campaignHud, campaign);
+}
+
+function loadCampaignLevel(levelId) {
+  if (!campaign.selectLevel(levelId)) {
+    return false;
+  }
+  currentLevel = levelId;
+  levelRuntime = createLevelRuntime(levelId);
+  gameState = levelRuntime.gameState;
+  ionSpawnSettings = levelRuntime.ionSpawnSettings;
+  energyTube = levelRuntime.energyTube;
+  focusingSettings = levelRuntime.focusingSettings;
+  pressureSettings = levelRuntime.pressureSettings;
+  pressureFailureSettings = levelRuntime.pressureFailureSettings;
+  icebergSettings = levelRuntime.icebergSettings;
+  routeObstructionSettings = levelRuntime.routeObstructionSettings;
+  camera = levelRuntime.camera;
+  scene = levelRuntime.scene;
+  missionHud = createMissionHud(missionHudRoot, gameState.mission);
+  campaignCompletionHandled = false;
+  failureOverlayDismissed = false;
+  failureOverlay.dataset.visible = "false";
+  failureOverlay.setAttribute("aria-hidden", "true");
+  campaignOverlay.dataset.visible = "false";
+  campaignOverlay.setAttribute("aria-hidden", "true");
+  clearPressedKeys();
+  updateInitialHud();
+  campaignHud.toggle.focus();
+  return true;
+}
+
+function handleCampaignLevelListToggle(isOpen) {
+  if (isOpen) {
+    campaignMenuOwnsPause = !gameState.gamePaused
+      && !gameState.gameOver
+      && !gameState.gameWon;
+    if (campaignMenuOwnsPause) {
+      pauseGameTimer(gameState);
+      clearPressedKeys();
+    }
+    return;
+  }
+
+  if (campaignMenuOwnsPause && gameState.gamePaused) {
+    resumeGameTimer(gameState);
+  }
+  campaignMenuOwnsPause = false;
+}
+
+function closeCampaignLevelList(resumeGameplay) {
+  if (campaignHud.levelList.hidden) {
+    return;
+  }
+  setCampaignLevelListOpen(campaignHud, false);
+  if (resumeGameplay) {
+    handleCampaignLevelListToggle(false);
+  } else {
+    campaignMenuOwnsPause = false;
+  }
+}
+
+function handleCampaignLevelSelect(levelId) {
+  if (campaign.isLevelUnlocked(levelId)) {
+    beginLevelTransition(levelId);
+  }
+}
+
+function handleRestartLevel() {
+  beginLevelTransition(currentLevel);
+}
+
+function hideCampaignOverlay() {
+  campaignOverlay.dataset.visible = "false";
+  campaignOverlay.setAttribute("aria-hidden", "true");
+}
+
+function showCampaignCompletion(result) {
+  const completedLevel = campaign.getLevel(result.completedLevelId);
+  if (result.campaignCompleted) {
+    campaignOverlayEyebrow.textContent = "CAMPAIGN COMPLETE";
+    campaignOverlayTitle.textContent = "THE FJORDBOUND CAMPAIGN IS COMPLETE";
+    campaignOverlayMessage.textContent = "You have mastered every passage in the fjord.";
+    campaignContinueButton.hidden = true;
+    campaignReplayButton.textContent = `REPLAY ${completedLevel.name.toUpperCase()}`;
+  } else {
+    const nextLevel = campaign.getLevel(result.nextLevelId);
+    campaignOverlayEyebrow.textContent = "LEVEL COMPLETE";
+    campaignOverlayTitle.textContent = `${completedLevel.name.toUpperCase()} COMPLETE`;
+    campaignOverlayMessage.textContent = `${nextLevel.name} is now unlocked.`;
+    campaignContinueButton.textContent = `CONTINUE TO ${nextLevel.name.toUpperCase()}`;
+    campaignContinueButton.hidden = false;
+    campaignReplayButton.textContent = "REPLAY THIS LEVEL";
+  }
+  campaignOverlay.dataset.visible = "true";
+  campaignOverlay.setAttribute("aria-hidden", "false");
+  const firstAction = result.campaignCompleted
+    ? campaignReplayButton
+    : campaignContinueButton;
+  firstAction.focus();
+}
+
+function beginLevelTransition(levelId) {
+  if (levelTransition.active || !campaign.isLevelUnlocked(levelId)) {
+    return false;
+  }
+  closeCampaignLevelList(false);
+  clearPressedKeys();
+  hideCampaignOverlay();
+  failureOverlayDismissed = true;
+  if (!gameState.gameOver && !gameState.gameWon && !gameState.gamePaused) {
+    pauseGameTimer(gameState);
+  }
+
+  levelTransition.targetLevelId = levelId;
+  levelTransition.phase = "out";
+  levelTransition.elapsed = 0;
+  levelTransition.active = true;
+  transitionLevel.textContent = campaign.getLevel(levelId).name.toUpperCase();
+  transitionOverlay.style.opacity = "0";
+  transitionOverlay.dataset.visible = "true";
+  transitionOverlay.setAttribute("aria-hidden", "false");
+  return true;
+}
+
+function updateLevelTransition(deltaTime) {
+  levelTransition.elapsed += deltaTime;
+  const progress = Math.min(
+    1,
+    levelTransition.elapsed / GAME_CONFIG.campaign.transitionDuration,
+  );
+  if (levelTransition.phase === "out") {
+    transitionOverlay.style.opacity = String(progress);
+    if (progress >= 1) {
+      loadCampaignLevel(levelTransition.targetLevelId);
+      levelTransition.phase = "in";
+      levelTransition.elapsed = 0;
+    }
+    return;
+  }
+
+  transitionOverlay.style.opacity = String(1 - progress);
+  if (progress >= 1) {
+    levelTransition.active = false;
+    levelTransition.targetLevelId = null;
+    transitionOverlay.dataset.visible = "false";
+    transitionOverlay.setAttribute("aria-hidden", "true");
+    transitionOverlay.style.opacity = "";
+  }
+}
+
+function openCampaignLevelList() {
+  hideCampaignOverlay();
+  if (campaignHud.levelList.hidden) {
+    setCampaignLevelListOpen(campaignHud, true);
+    handleCampaignLevelListToggle(true);
+  }
+  campaignHud.toggle.focus();
+}
+
 function updateFailureOverlay() {
   const failureMessages = FAILURE_MESSAGES[gameState.gameOverReason]
     || FAILURE_MESSAGES.PRESSURE;
@@ -251,6 +505,7 @@ function updateFailureOverlay() {
     failureMessage.textContent = failureMessages.message;
   }
   const visible = gameState.gameOver
+    && !failureOverlayDismissed
     && gameState.failureSequenceElapsed >= pressureFailureSettings.failureMessageDelay;
   const visibleValue = String(visible);
   if (failureOverlay.dataset.visible !== visibleValue) {
@@ -258,6 +513,20 @@ function updateFailureOverlay() {
     failureOverlay.setAttribute("aria-hidden", String(!visible));
   }
 }
+
+failureRestartButton.addEventListener("click", handleRestartLevel);
+failureLevelsButton.addEventListener("click", () => {
+  failureOverlayDismissed = true;
+  openCampaignLevelList();
+});
+campaignContinueButton.addEventListener("click", () => {
+  const nextLevelId = campaign.getContinueLevelId();
+  if (nextLevelId) {
+    beginLevelTransition(nextLevelId);
+  }
+});
+campaignReplayButton.addEventListener("click", handleRestartLevel);
+campaignChooseLevelButton.addEventListener("click", openCampaignLevelList);
 
 function resizeCanvas() {
   const nextPixelRatio = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.maxDevicePixelRatio);
@@ -282,7 +551,9 @@ function gameLoop(timestamp) {
   const deltaTime = Math.min(elapsedTime, GAME_CONFIG.maxDeltaTime);
   previousTimestamp = timestamp;
 
-  if (gameState.gameOver) {
+  if (levelTransition.active) {
+    updateLevelTransition(elapsedTime);
+  } else if (gameState.gameOver) {
     updatePressureFailure(gameState, deltaTime, pressureFailureSettings);
   } else if (!gameState.gameWon && !gameState.gamePaused) {
     startGameTimer(gameState);
@@ -346,9 +617,16 @@ function gameLoop(timestamp) {
     }
   }
 
+  if (gameState.gameWon && !campaignCompletionHandled) {
+    const result = campaign.completeCurrentLevel(currentLevel);
+    campaignCompletionHandled = true;
+    showCampaignCompletion(result);
+  }
+
   updatePressureHud(pressureHud, gameState, pressureFailureSettings);
   updateFailureOverlay();
   updateMissionHud(missionHud, gameState);
+  updateCampaignHud(campaignHud, campaign);
   render(
     context,
     gameState,
@@ -366,4 +644,5 @@ window.addEventListener("resize", resizeCanvas);
 window.addEventListener("keydown", handleKeyDown);
 window.addEventListener("keyup", handleKeyUp);
 window.addEventListener("blur", clearPressedKeys);
+updateInitialHud();
 window.requestAnimationFrame(gameLoop);
