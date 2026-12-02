@@ -95,6 +95,41 @@
           <p class="field-hud__instructions">Polarity: <kbd>Q</kbd> NW · <kbd>W</kbd> NE · <kbd>E</kbd> SW · <kbd>R</kbd> SE</p>
           <p class="field-hud__instructions"><kbd>I</kbd> spawn ion · <kbd>M</kbd> force · <kbd>C</kbd> collision · <kbd>P</kbd> pressure debug</p>
         </aside>
+        <aside class="pressure-hud" id="pressure-hud" data-pressure-state="stable" aria-label="Central pressure monitoring">
+          <div class="pressure-hud__header">
+            <h2 class="pressure-hud__title">CENTRAL PRESSURE</h2>
+            <p class="pressure-hud__warning" data-pressure-warning role="status" aria-live="polite" aria-atomic="true">
+              <span class="pressure-hud__indicator" aria-hidden="true"></span>
+              <span data-pressure-warning-text>SYSTEM STABLE</span>
+            </p>
+          </div>
+          <div class="pressure-hud__reading">
+            <p class="pressure-hud__value">
+              <span data-pressure-current>0.0</span>
+              <span class="pressure-hud__separator">/</span>
+              <span class="pressure-hud__maximum" data-pressure-maximum>100</span>
+            </p>
+            <p class="pressure-hud__percentage"><span data-pressure-percent>0.0%</span><span>LOAD</span></p>
+          </div>
+          <div
+            class="pressure-hud__track"
+            data-pressure-meter
+            role="progressbar"
+            aria-label="Central pressure"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            aria-valuetext="0.0 of 100 (0.0 percent)"
+          >
+            <span class="pressure-hud__critical-zone" aria-hidden="true"></span>
+            <span class="pressure-hud__fill" data-pressure-fill aria-hidden="true"></span>
+            <span class="pressure-hud__ticks" aria-hidden="true"></span>
+          </div>
+          <div class="pressure-hud__scale" aria-hidden="true">
+            <span>0</span><span>40</span><span>70</span><span>90</span><span>100</span>
+          </div>
+          <p class="pressure-hud__note">90% REDLINE · QUADRUPOLE CORE</p>
+        </aside>
         <aside class="focus-hud" id="focus-hud" aria-label="Ion focusing status">
           <h2 class="focus-hud__title">ION FOCUS</h2>
           <dl class="focus-hud__counts">
@@ -117,6 +152,18 @@
             aria-valuenow="0"
             aria-valuetext="0% of active ions focused"
           ><span class="focus-hud__meter-fill" data-focus-meter-fill></span></div>
+          <div class="focus-hud__pole-status" aria-label="Magnetic pole status">
+            <div class="focus-hud__pole-heading">
+              <span>MAGNETIC POLES</span>
+              <span data-active-pole-count>0 ACTIVE</span>
+            </div>
+            <ul class="focus-hud__pole-list">
+              <li data-pole-status-id="northwest" data-pole-short="NW">NW N · OFF</li>
+              <li data-pole-status-id="northeast" data-pole-short="NE">NE S · OFF</li>
+              <li data-pole-status-id="southwest" data-pole-short="SW">SW S · OFF</li>
+              <li data-pole-status-id="southeast" data-pole-short="SE">SE N · OFF</li>
+            </ul>
+          </div>
         </aside>
       </section>
       <p class="caption">The fjord is still. The expedition has yet to begin.</p>

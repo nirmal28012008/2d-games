@@ -6,11 +6,24 @@ function requiredElement(root, selector) {
   return element;
 }
 
-export function createFocusingHud(root) {
+export function createFocusingHud(root, poles) {
   if (!root) {
     throw new Error('Required ion-focusing HUD "#focus-hud" was not found.');
   }
 
+  const poleStatuses = poles.map((pole) => {
+    const element = root.querySelector(`[data-pole-status-id="${pole.id}"]`);
+    if (!element) {
+      throw new Error(`Focusing HUD is missing status for magnetic pole "${pole.id}".`);
+    }
+    return {
+      id: pole.id,
+      shortName: element.dataset.poleShort,
+      element,
+      previousStatus: "",
+    };
+  });
+  const activePoleCount = requiredElement(root, "[data-active-pole-count]");
   const hud = {
     total: requiredElement(root, "[data-focus-total]"),
     approaching: requiredElement(root, "[data-focus-approaching]"),
@@ -19,13 +32,16 @@ export function createFocusingHud(root) {
     success: requiredElement(root, "[data-focus-success]"),
     meter: requiredElement(root, "[data-focus-meter]"),
     meterFill: requiredElement(root, "[data-focus-meter-fill]"),
+    poleStatuses,
+    activePoleCount,
+    previousActivePoleCount: null,
     previousValues: "",
   };
-  updateFocusingHud(hud, []);
+  updateFocusingHud(hud, [], poles);
   return hud;
 }
 
-export function updateFocusingHud(hud, ions) {
+export function updateFocusingHud(hud, ions, poles) {
   let total = 0;
   let approaching = 0;
   let focused = 0;
@@ -48,6 +64,35 @@ export function updateFocusingHud(hud, ions) {
 
   const success = total > 0 ? Math.round(focused / total * 100) : 0;
   const values = `${total}:${approaching}:${focused}:${lost}:${success}`;
+  let activePoleTotal = 0;
+  for (const pole of poles) {
+    const status = hud.poleStatuses.find((entry) => entry.id === pole.id);
+    if (!status) {
+      throw new Error(`Focusing HUD has no status element for magnetic pole "${pole.id}".`);
+    }
+
+    if (pole.active) {
+      activePoleTotal += 1;
+    }
+    const polarity = pole.polarity === "North" ? "N" : "S";
+    const activeStatus = pole.active ? "ON" : "OFF";
+    const statusText = `${status.shortName} ${polarity} · ${activeStatus}`;
+    if (status.previousStatus !== statusText) {
+      status.element.textContent = statusText;
+      status.element.classList.toggle("is-active", pole.active);
+      status.element.setAttribute(
+        "aria-label",
+        `${pole.name}, ${pole.polarity}, ${pole.active ? "active" : "off"}`,
+      );
+      status.previousStatus = statusText;
+    }
+  }
+  const activePoleText = `${activePoleTotal} ACTIVE`;
+  if (hud.previousActivePoleCount !== activePoleText) {
+    hud.activePoleCount.textContent = activePoleText;
+    hud.previousActivePoleCount = activePoleText;
+  }
+
   if (hud.previousValues === values) {
     return;
   }

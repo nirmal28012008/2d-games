@@ -20,6 +20,7 @@ import {
 } from "./ion-focusing.js";
 import { createFocusingHud, updateFocusingHud } from "./focusing-hud.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
+import { createPressureHud, updatePressureHud } from "./pressure-hud.js";
 import {
   resolveIonSpawnSettings,
   spawnIon,
@@ -79,7 +80,11 @@ const fieldHud = createFieldHud(
   document.querySelector("#field-hud"),
   gameState.player.poles,
 );
-const focusingHud = createFocusingHud(document.querySelector("#focus-hud"));
+const focusingHud = createFocusingHud(
+  document.querySelector("#focus-hud"),
+  gameState.player.poles,
+);
+const pressureHud = createPressureHud(document.querySelector("#pressure-hud"));
 let pixelRatio = 0;
 
 function handleKeyDown(event) {
@@ -196,7 +201,8 @@ function gameLoop(timestamp) {
     ionSpawnSettings.maximumMagneticForce,
   );
   updateFieldHud(fieldHud, gameState.player.poles);
-  updateFocusingHud(focusingHud, gameState.ions);
+  updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
+  updatePressureHud(pressureHud, gameState);
   updateCamera(camera, deltaTime);
   render(
     context,

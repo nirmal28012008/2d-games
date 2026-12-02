@@ -1,6 +1,6 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable winding energy tube, and central pressure simulation. Magnetic fields can help focus ions into and along the tube. Pressure gauge and failure mechanics, iceberg spawning, and level progression are intentionally not implemented yet.
+Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable winding energy tube, central pressure simulation, and an animated pressure HUD. Magnetic fields can help focus ions into and along the tube. Pressure failure mechanics, iceberg spawning, and level progression are intentionally not implemented yet.
 
 ## Project files
 
@@ -16,6 +16,7 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/collision.js` provides reusable circle, rectangle, segment, tube-wall, world-boundary, and fjord-channel collision queries and stable responses; it also resolves ion pairs and explicitly configured solid obstacles.
 - `js/collision-debug-renderer.js` draws ion and rig hitboxes, tube collision boundaries, and recent contact points when collision debugging is enabled.
 - `js/central-pressure.js` calculates pressure-rate contributions from unfocused and lost ions, magnetic instability, tube congestion, and focusing recovery.
+- `js/pressure-hud.js` presents the live pressure value, percentage, warning state, and animated gauge in screen space.
 - `js/pressure-debug-renderer.js` displays the pressure-source breakdown and current pressure in screen space while pressure debugging is enabled.
 - `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
 - `js/focusing-hud.js` displays active, approaching, focused, and lost ion counts with the current focusing success percentage.
@@ -50,4 +51,6 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 15. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
 16. Press `P` to toggle pressure diagnostics. The panel reports source/recovery rates and current pressure; pressure is clamped between zero and the configured maximum.
 17. Check that unfocused/lost ions and unstable or congested tube traffic raise pressure gradually, while focused ions and stable conditions let it recover. The pressure calculation has presets for all five planned levels.
-18. Open the browser developer tools Console and confirm there are no errors. A pressure gauge, critical redline warning, failure state, iceberg spawning, and level-progression mechanics are not implemented yet.
+18. Confirm the pressure HUD displays the current and maximum pressure, percentage, fill level, and the correct stable, caution, danger, or critical warning. Critical pressure pulses gently but never triggers a failure state.
+19. Check that the secondary HUD reflects active/focused/lost ions and each pole's active polarity. On narrow screens, HUD panels move below the 16:9 canvas to preserve visibility.
+20. Open the browser developer tools Console and confirm there are no errors. Pressure failure, iceberg spawning, and level-progression mechanics are not implemented yet.
