@@ -663,14 +663,21 @@ body {
   accent-color: #69d7d0;
 }
 
-.settings-status {
+.settings-status,
+.audio-status {
   min-height: 1.2em;
   margin: 12px 0 0;
-  color: #9fd9d4;
   font-size: 0.66rem;
   line-height: 1.4;
 }
 
+.audio-status {
+  color: #8fcdd2;
+}
+
+.settings-status {
+  color: #9fd9d4;
+}
 .credits-card {
   padding: clamp(18px, 4vw, 28px);
 }
@@ -765,8 +772,19 @@ h1 {
   transition: opacity 450ms ease;
 }
 
+.game-frame[data-pressure-alert="DANGER"]::after {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 58%,
+    rgb(243 154 75 / 8%) 79%,
+    rgb(214 115 50 / 48%) 100%
+  );
+  opacity: 0.58;
+}
+
 .game-frame[data-pressure-alert="CRITICAL"]::after {
-  opacity: 0.72;
+  opacity: 0.82;
+  animation: pressure-edge-pulse 2.2s ease-in-out infinite;
 }
 
 .game-frame[data-pressure-alert="REDLINE_BREACH"]::after {
@@ -1871,6 +1889,15 @@ canvas {
   }
 }
 
+@keyframes pressure-edge-pulse {
+  0%, 100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
 @keyframes redline-edge-flash {
   0%, 100% {
     opacity: 0.52;
@@ -2317,6 +2344,7 @@ kbd {
     transition: none;
   }
 
+  .game-frame[data-pressure-alert="CRITICAL"]::after,
   .game-frame[data-pressure-alert="REDLINE_BREACH"]::after {
     animation: none;
   }

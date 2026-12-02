@@ -158,6 +158,10 @@
                   <output data-value-sfx-volume>80%</output>
                   <input id="setting-sfx-volume" type="range" min="0" max="100" step="1" data-setting-sfx-volume>
                 </label>
+                <label class="setting-toggle" for="setting-muted">
+                  <span><strong>Mute all audio</strong><small>Keep your volume preferences while silencing playback.</small></span>
+                  <input id="setting-muted" type="checkbox" data-setting-muted>
+                </label>
               </section>
               <section class="settings-group" aria-labelledby="display-settings-title">
                 <h3 id="display-settings-title">DISPLAY & EFFECTS</h3>
@@ -170,11 +174,14 @@
                   <input id="setting-particles" type="checkbox" data-setting-particles>
                 </label>
                 <label class="setting-toggle" for="setting-screen-shake">
-                  <span><strong>Screen shake</strong><small>Brief camera shake during a pressure failure.</small></span>
+                  <span><strong>Screen shake</strong><small>Subtle shake at critical pressure and during failure.</small></span>
                   <input id="setting-screen-shake" type="checkbox" data-setting-screen-shake>
                 </label>
               </section>
             </div>
+            <p class="audio-status" data-audio-status role="status" aria-live="polite">
+              Audio will start after your first interaction.
+            </p>
             <p class="settings-status" data-settings-status role="status" aria-live="polite"></p>
           </section>
 

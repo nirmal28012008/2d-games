@@ -273,6 +273,7 @@ export function createIceberg(
       ionCount: 0,
       worldBoundary: false,
     },
+    audioWasColliding: false,
   };
 
   state.icebergSpawner.nextId += 1;
@@ -384,6 +385,7 @@ export function updateIcebergs(state, deltaTime, settings, random = Math.random)
   }
 
   const spawner = state.icebergSpawner;
+  let spawnedIceberg = null;
   if (spawner.nextSpawnInterval <= 0) {
     spawner.nextSpawnInterval = randomBetween(
       settings.spawnIntervalMinimum,
@@ -394,13 +396,14 @@ export function updateIcebergs(state, deltaTime, settings, random = Math.random)
   spawner.elapsed += deltaTime;
   if (spawner.elapsed >= spawner.nextSpawnInterval) {
     spawner.elapsed -= spawner.nextSpawnInterval;
-    spawnIceberg(state, settings, random);
+    spawnedIceberg = spawnIceberg(state, settings, random);
     spawner.nextSpawnInterval = randomBetween(
       settings.spawnIntervalMinimum,
       settings.spawnIntervalMaximum,
       random,
     );
   }
+  return spawnedIceberg;
 }
 
 export function updateIcebergCollisions(state, settings) {
@@ -480,7 +483,12 @@ export function drawIcebergDetails(context, iceberg, environmentTime) {
   context.restore();
 }
 
-export function drawIceberg(context, iceberg, environmentTime) {
+export function drawIceberg(
+  context,
+  iceberg,
+  environmentTime,
+  particleEffects = true,
+) {
   if (!iceberg.active) {
     return;
   }
@@ -515,11 +523,40 @@ export function drawIceberg(context, iceberg, environmentTime) {
   context.clip();
   drawIcebergDetails(context, iceberg, environmentTime);
   context.restore();
+
+  if (particleEffects && iceberg.shapeType === "large") {
+    context.save();
+    context.fillStyle = "#e6fbff";
+    context.shadowColor = palette.glow;
+    context.shadowBlur = 0.035;
+    for (let flake = 0; flake < 3; flake += 1) {
+      const phase = environmentTime * 0.8
+        + iceberg.bobPhase
+        + flake * TWO_PI / 3;
+      const drift = Math.sin(environmentTime * 0.55 + flake) * 0.08;
+      context.globalAlpha = 0.3 + 0.2 * Math.sin(phase);
+      context.beginPath();
+      context.arc(
+        Math.cos(phase) * 1.08 + drift,
+        Math.sin(phase) * 0.86,
+        0.018,
+        0,
+        TWO_PI,
+      );
+      context.fill();
+    }
+    context.restore();
+  }
   context.restore();
 }
 
-export function drawIcebergs(context, icebergs, environmentTime) {
+export function drawIcebergs(
+  context,
+  icebergs,
+  environmentTime,
+  particleEffects = true,
+) {
   for (const iceberg of icebergs) {
-    drawIceberg(context, iceberg, environmentTime);
+    drawIceberg(context, iceberg, environmentTime, particleEffects);
   }
 }

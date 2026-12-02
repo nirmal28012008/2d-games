@@ -48,6 +48,7 @@ import {
 } from "./missions.js";
 import { createMissionHud, updateMissionHud } from "./mission-hud.js";
 import { createMenu } from "./menu.js";
+import { createAudioManager } from "./audio-manager.js";
 import {
   resolveIcebergSettings,
   spawnIceberg,
@@ -112,6 +113,36 @@ if (!frontEnd || !gameShell) {
 const campaign = createCampaignManager(GAME_CONFIG);
 let screenMode = "menu";
 const menu = createMenu(frontEnd, campaign, startLevelFromMenu);
+const audioStatus = frontEnd.querySelector("[data-audio-status]");
+if (!audioStatus) {
+  throw new Error('Required audio status element "[data-audio-status]" was not found.');
+}
+const audioManager = createAudioManager({
+  settings: menu.getSettings(),
+  onStatus(message) {
+    audioStatus.textContent = message;
+  },
+});
+audioManager.playMusic("menu");
+window.addEventListener("fjordbound:settings-change", (event) => {
+  audioManager.setSettings(event.detail);
+});
+window.addEventListener("pointerdown", () => {
+  void audioManager.unlock();
+}, { once: true });
+window.addEventListener("keydown", () => {
+  void audioManager.unlock();
+}, { once: true, capture: true });
+window.addEventListener("click", (event) => {
+  if (event.target instanceof Element && event.target.closest("button")) {
+    audioManager.playSfx("button");
+  }
+});
+window.addEventListener("pagehide", (event) => {
+  if (!event.persisted) {
+    audioManager.destroy();
+  }
+});
 
 function createLevelRuntime(level) {
   const gameState = createInitialState(GAME_CONFIG, level);
@@ -233,6 +264,8 @@ if (
 let campaignCompletionHandled = false;
 let failureOverlayDismissed = false;
 let campaignMenuOwnsPause = false;
+let lastGameOverReason = "";
+const audioObstructedSegments = new Set();
 const levelTransition = {
   active: false,
   phase: "out",
@@ -262,8 +295,10 @@ function handleKeyDown(event) {
     }
     if (gameState.gamePaused) {
       resumeGameTimer(gameState);
+      audioManager.resumeMusic();
     } else {
       pauseGameTimer(gameState);
+      audioManager.pauseMusic();
       clearPressedKeys();
     }
     return;
@@ -298,12 +333,16 @@ function handleKeyDown(event) {
   }
 
   if (event.code === "KeyI") {
-    spawnIon(gameState, ionSpawnSettings);
+    if (spawnIon(gameState, ionSpawnSettings)) {
+      audioManager.playSfx("ionSpawn");
+    }
     return;
   }
 
   if (event.code === "KeyB") {
-    spawnIceberg(gameState, icebergSettings);
+    if (spawnIceberg(gameState, icebergSettings)) {
+      audioManager.playSfx("icebergSpawn");
+    }
     return;
   }
 
@@ -324,12 +363,19 @@ function handleKeyDown(event) {
 
   const activationPole = ACTIVATION_KEYS.get(event.code);
   if (activationPole) {
+    const pole = gameState.player.poles.find(({ id }) => id === activationPole);
+    if (pole && !pole.active) {
+      audioManager.playSfx("poleActivation");
+    }
     activatePole(gameState.player.poles, activationPole);
     updateFieldHud(fieldHud, gameState.player.poles);
     return;
   }
 
   if (event.code === "Digit0" || event.code === "Numpad0") {
+    if (gameState.player.poles.some(({ active }) => active)) {
+      audioManager.playSfx("fieldDeactivate");
+    }
     deactivateAllPoles(gameState.player.poles);
     updateFieldHud(fieldHud, gameState.player.poles);
     return;
@@ -338,7 +384,50 @@ function handleKeyDown(event) {
   const polarityPole = POLARITY_KEYS.get(event.code);
   if (polarityPole) {
     togglePolePolarity(gameState.player.poles, polarityPole);
+    audioManager.playSfx("polarityChange");
     updateFieldHud(fieldHud, gameState.player.poles);
+  }
+}
+
+function updateIonAudioTransitions() {
+  for (const ion of gameState.ions) {
+    if (ion.audioFocusState === ion.focusState) {
+      continue;
+    }
+    if (ion.focusState === "ENTERING") {
+      audioManager.playSfx("ionEnterTube");
+    } else if (ion.focusState === "FOCUSED") {
+      audioManager.playSfx("ionFocused");
+    } else if (ion.focusState === "LOST") {
+      audioManager.playSfx("ionLost");
+    }
+    ion.audioFocusState = ion.focusState;
+  }
+}
+
+function updateIcebergAudioContacts() {
+  for (const iceberg of gameState.icebergs) {
+    const isColliding = iceberg.contacts.rig || iceberg.contacts.ionCount > 0;
+    if (isColliding && !iceberg.audioWasColliding) {
+      audioManager.playSfx("icebergCollision");
+    }
+    iceberg.audioWasColliding = isColliding;
+  }
+}
+
+function updateObstructionAudio() {
+  for (const segment of energyTube.routeSegments) {
+    const segmentId = segment.index;
+    if (segment.obstructed) {
+      if (!audioObstructedSegments.has(segmentId)) {
+        audioManager.playSfx("tubeObstruction", {
+          cooldownKey: `obstruction-${segmentId}`,
+        });
+      }
+      audioObstructedSegments.add(segmentId);
+    } else {
+      audioObstructedSegments.delete(segmentId);
+    }
   }
 }
 
@@ -376,6 +465,10 @@ function loadCampaignLevel(levelId) {
   routeObstructionSettings = levelRuntime.routeObstructionSettings;
   camera = levelRuntime.camera;
   scene = levelRuntime.scene;
+  audioManager.resetLevelSignals();
+  audioManager.playMusic("gameplay");
+  audioObstructedSegments.clear();
+  lastGameOverReason = "";
   missionHud = createMissionHud(missionHudRoot, gameState.mission);
   campaignCompletionHandled = false;
   failureOverlayDismissed = false;
@@ -431,6 +524,7 @@ function returnToMainMenu() {
   frontEnd.hidden = false;
   document.body.dataset.appScreen = "menu";
   menu.showHome();
+  audioManager.playMusic("menu");
   return true;
 }
 
@@ -441,6 +535,7 @@ function handleCampaignLevelListToggle(isOpen) {
       && !gameState.gameWon;
     if (campaignMenuOwnsPause) {
       pauseGameTimer(gameState);
+      audioManager.pauseMusic();
       clearPressedKeys();
     }
     return;
@@ -448,6 +543,7 @@ function handleCampaignLevelListToggle(isOpen) {
 
   if (campaignMenuOwnsPause && gameState.gamePaused) {
     resumeGameTimer(gameState);
+    audioManager.resumeMusic();
   }
   campaignMenuOwnsPause = false;
 }
@@ -515,6 +611,7 @@ function beginLevelTransition(levelId) {
   if (!gameState.gameOver && !gameState.gameWon && !gameState.gamePaused) {
     pauseGameTimer(gameState);
   }
+  audioManager.pauseMusic();
 
   levelTransition.targetLevelId = levelId;
   levelTransition.phase = "out";
@@ -617,6 +714,7 @@ let previousTimestamp = null;
 
 function gameLoop(timestamp) {
   resizeCanvas();
+  const visualSettings = menu.getSettings();
 
   const elapsedTime = previousTimestamp === null
     ? 0
@@ -632,13 +730,22 @@ function gameLoop(timestamp) {
     } else if (!gameState.gameWon && !gameState.gamePaused) {
       startGameTimer(gameState);
       const timerUpdate = updateGameTimer(gameState, elapsedTime);
+      audioManager.handleTimerWarnings(timerUpdate.warnings);
       if (timerUpdate.expired) {
         clearPressedKeys();
       } else {
         update(gameState, deltaTime, GAME_CONFIG);
-        updateIcebergs(gameState, deltaTime, icebergSettings);
+        if (updateIcebergs(gameState, deltaTime, icebergSettings)) {
+          audioManager.playSfx("icebergSpawn");
+        }
         detectRouteObstruction(gameState.icebergs, energyTube);
         updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
+        if (Math.hypot(
+          gameState.player.velocity.x,
+          gameState.player.velocity.y,
+        ) > 8) {
+          audioManager.playSfx("rigMovement");
+        }
         updatePoleFields(
           gameState.player.poles,
           deltaTime,
@@ -650,6 +757,7 @@ function gameLoop(timestamp) {
           ionSpawnSettings,
         );
         updateIonFocusing(gameState.ions, energyTube, focusingSettings, deltaTime);
+        updateIonAudioTransitions();
         updateIonMovement(
           gameState.ions,
           deltaTime,
@@ -660,12 +768,16 @@ function gameLoop(timestamp) {
         );
         updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
         updateIcebergCollisions(gameState, icebergSettings);
+        updateIcebergAudioContacts();
         updateIcebergImpactParticles(
           gameState,
           deltaTime,
           routeObstructionSettings,
+          undefined,
+          visualSettings.particleEffects,
         );
         updateRouteStatus(gameState, energyTube);
+        updateObstructionAudio();
         updateIonTubeDetection(gameState.ions, energyTube);
         updateCentralPressure(
           gameState,
@@ -673,6 +785,9 @@ function gameLoop(timestamp) {
           deltaTime,
           pressureSettings,
           ionSpawnSettings.maximumMagneticForce,
+        );
+        audioManager.updatePressure(
+          gameState.pressure / gameState.maxPressure * 100,
         );
         updateFieldHud(fieldHud, gameState.player.poles);
         updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
@@ -686,12 +801,22 @@ function gameLoop(timestamp) {
         // Record tube exits before visual cleanup removes completed ions.
         updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
         if (!gameState.gameOver && !gameState.gameWon) {
-          updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
+          if (updateIonSpawning(gameState, deltaTime, ionSpawnSettings)) {
+            audioManager.playSfx("ionSpawn");
+          }
         }
       }
     }
 
+    if (gameState.gameOver && lastGameOverReason !== gameState.gameOverReason) {
+      lastGameOverReason = gameState.gameOverReason;
+      audioManager.playSfx("gameOver");
+      audioManager.playMusic("gameOver");
+    }
+
     if (gameState.gameWon && !campaignCompletionHandled) {
+      audioManager.playSfx("levelComplete");
+      audioManager.playMusic("victory");
       const result = campaign.completeCurrentLevel(currentLevel);
       campaignCompletionHandled = true;
       showCampaignCompletion(result);
@@ -710,7 +835,7 @@ function gameLoop(timestamp) {
       ionSpawnSettings,
       energyTube,
       pressureFailureSettings,
-      menu.getSettings(),
+      visualSettings,
     );
   }
   window.requestAnimationFrame(gameLoop);

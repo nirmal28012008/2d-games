@@ -448,6 +448,9 @@ export function render(
 
   const failureElapsed = state.failureSequenceElapsed;
   let failureFlicker = 0;
+  const pressureRatio = state.maxPressure > 0
+    ? state.pressure / state.maxPressure
+    : 0;
   if (state.gameOver && !REDUCED_MOTION && visualSettings.screenShake) {
     if (failureElapsed < failureSettings.failureShakeDuration) {
       const shakeProgress = 1 - failureElapsed / failureSettings.failureShakeDuration;
@@ -460,6 +463,18 @@ export function render(
     if (failureElapsed < failureSettings.failureFlashDuration) {
       failureFlicker = 1 - failureElapsed / failureSettings.failureFlashDuration;
     }
+  } else if (
+    !state.gameOver
+    && pressureRatio >= 0.9
+    && !REDUCED_MOTION
+    && visualSettings.screenShake
+  ) {
+    const shakeProgress = Math.min(1, (pressureRatio - 0.9) / 0.1);
+    const amplitude = shakeProgress * 1.15;
+    context.translate(
+      Math.sin(state.environmentTime * 34) * amplitude,
+      Math.cos(state.environmentTime * 29) * amplitude * 0.65,
+    );
   }
 
   context.drawImage(scene.background, 0, 0, width, height);
@@ -481,7 +496,12 @@ export function render(
     state.environmentTime,
     scene.environment,
   );
-  drawIcebergs(context, state.icebergs, state.environmentTime);
+  drawIcebergs(
+    context,
+    state.icebergs,
+    state.environmentTime,
+    visualSettings.particleEffects,
+  );
   if (energyTube) {
     let focusedIonCount = 0;
     for (const ion of state.ions) {
@@ -498,7 +518,7 @@ export function render(
     drawRouteObstructions(context, energyTube, state.environmentTime);
   }
   for (const ion of state.ions) {
-    drawIon(context, ion);
+    drawIon(context, ion, visualSettings.particleEffects);
   }
   if (visualSettings.particleEffects) {
     drawIcebergImpactParticles(context, state.impactParticles);

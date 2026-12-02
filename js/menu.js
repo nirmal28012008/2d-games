@@ -86,6 +86,7 @@ export function createMenu(root, campaign, onStartLevel) {
     ["soundEffectsVolume", requiredElement(root, "[data-setting-sfx-volume]")],
   ]);
   const booleanInputs = new Map([
+    ["muted", requiredElement(root, "[data-setting-muted]")],
     ["particleEffects", requiredElement(root, "[data-setting-particles]")],
     ["screenShake", requiredElement(root, "[data-setting-screen-shake]")],
   ]);

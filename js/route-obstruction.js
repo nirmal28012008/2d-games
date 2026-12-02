@@ -302,20 +302,37 @@ function spawnImpactParticles(state, body, settings, random) {
     const angle = normalAngle + (random() - 0.5) * 1.4;
     const speed = settings.minimumImpactSpeed
       + random() * (settings.maximumImpactSpeed - settings.minimumImpactSpeed);
+    const isRigImpact = body === state.player;
     state.impactParticles.push({
       x: body.icebergContactX,
       y: body.icebergContactY,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      vx: isRigImpact && index === 0 ? 0 : Math.cos(angle) * speed,
+      vy: isRigImpact && index === 0 ? 0 : Math.sin(angle) * speed,
       radius: 1 + random() * 1.5,
-      life: settings.impactParticleLifetime,
-      maximumLife: settings.impactParticleLifetime,
+      length: 3 + random() * 4,
+      rotation: angle,
+      rotationSpeed: (random() - 0.5) * 7,
+      kind: isRigImpact
+        ? index === 0
+          ? "splash"
+          : "ice"
+        : "ion",
+      life: isRigImpact && index === 0
+        ? settings.impactParticleLifetime * 1.35
+        : settings.impactParticleLifetime,
+      maximumLife: isRigImpact && index === 0
+        ? settings.impactParticleLifetime * 1.35
+        : settings.impactParticleLifetime,
     });
   }
 }
 
-function updateBodyImpact(state, body, settings, random) {
-  if (body.icebergCollisionThisFrame && !body.wasTouchingIceberg) {
+function updateBodyImpact(state, body, settings, random, particleEffects) {
+  if (
+    particleEffects
+    && body.icebergCollisionThisFrame
+    && !body.wasTouchingIceberg
+  ) {
     spawnImpactParticles(state, body, settings, random);
   }
   body.wasTouchingIceberg = body.icebergCollisionThisFrame;
@@ -326,16 +343,22 @@ export function updateIcebergImpactParticles(
   deltaTime,
   settings,
   random = Math.random,
+  particleEffects = true,
 ) {
-  updateBodyImpact(state, state.player, settings, random);
+  updateBodyImpact(state, state.player, settings, random, particleEffects);
   for (const ion of state.ions) {
-    updateBodyImpact(state, ion, settings, random);
+    updateBodyImpact(state, ion, settings, random, particleEffects);
+  }
+  if (!particleEffects) {
+    state.impactParticles.length = 0;
+    return;
   }
 
   for (let index = state.impactParticles.length - 1; index >= 0; index -= 1) {
     const particle = state.impactParticles[index];
     particle.x += particle.vx * deltaTime;
     particle.y += particle.vy * deltaTime;
+    particle.rotation += particle.rotationSpeed * deltaTime;
     particle.vx *= Math.exp(-3.5 * deltaTime);
     particle.vy *= Math.exp(-3.5 * deltaTime);
     particle.life -= deltaTime;
@@ -350,12 +373,43 @@ export function drawIcebergImpactParticles(context, particles) {
   for (const particle of particles) {
     const alpha = clamp(particle.life / particle.maximumLife, 0, 1);
     context.globalAlpha = alpha;
-    context.fillStyle = "#ffb56e";
-    context.shadowColor = "#ff7a47";
-    context.shadowBlur = 7;
-    context.beginPath();
-    context.arc(particle.x, particle.y, particle.radius, 0, TWO_PI);
-    context.fill();
+    if (particle.kind === "splash") {
+      const progress = 1 - alpha;
+      context.strokeStyle = `rgba(150, 236, 244, ${alpha * 0.62})`;
+      context.lineWidth = 1.4;
+      context.beginPath();
+      context.ellipse(
+        particle.x,
+        particle.y,
+        3 + progress * 18,
+        2 + progress * 5,
+        0,
+        0,
+        TWO_PI,
+      );
+      context.stroke();
+    } else if (particle.kind === "ice") {
+      context.save();
+      context.translate(particle.x, particle.y);
+      context.rotate(particle.rotation);
+      context.fillStyle = "#dffaff";
+      context.shadowColor = "#a8f4ff";
+      context.shadowBlur = 5;
+      context.beginPath();
+      context.moveTo(-particle.length * 0.5, -particle.radius * 0.5);
+      context.lineTo(particle.length * 0.5, 0);
+      context.lineTo(-particle.length * 0.5, particle.radius * 0.5);
+      context.closePath();
+      context.fill();
+      context.restore();
+    } else {
+      context.fillStyle = "#8ff9ff";
+      context.shadowColor = "#58dcea";
+      context.shadowBlur = 7;
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.radius, 0, TWO_PI);
+      context.fill();
+    }
   }
   context.restore();
 }

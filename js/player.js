@@ -172,6 +172,7 @@ function drawMechanicalArms(context, player) {
 function drawPole(context, pole, index, time) {
   const { localX: x, localY: y } = pole;
   const pulse = 0.7 + 0.3 * Math.sin(time * 3 + index * 1.4);
+  const activation = pole.visualActivation ?? Number(pole.active);
   const north = pole.polarity === "North";
   const lightColor = north ? "#68e5e8" : "#a5aaff";
   context.fillStyle = "rgba(2, 15, 27, 0.55)";
@@ -196,9 +197,9 @@ function drawPole(context, pole, index, time) {
   context.stroke();
 
   context.save();
-  context.globalAlpha = pole.active ? pulse : 0.58;
+  context.globalAlpha = 0.58 + (pulse - 0.58) * activation;
   context.shadowColor = lightColor;
-  context.shadowBlur = 6;
+  context.shadowBlur = 6 * activation;
   context.fillStyle = lightColor;
   context.beginPath();
   context.arc(x, y - 4, 2.4, 0, Math.PI * 2);

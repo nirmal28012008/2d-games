@@ -39,6 +39,7 @@ export function createPoleStates(config, rigWidth, rigHeight, level = null) {
         config.maximumStrength,
       ),
       active: false,
+      visualActivation: 0,
       localX: definition.x * rigWidth * config.poleOffsetX,
       localY: definition.y * rigHeight * config.poleOffsetY,
       fieldRadius: 0,
@@ -77,9 +78,14 @@ export function setPoleStrength(poles, id, strength, config) {
 }
 
 export function updatePoleFields(poles, deltaTime, config) {
+  const activationSmoothing = 1 - Math.exp(-5.5 * deltaTime);
   for (const pole of poles) {
     pole.animationPhase = (pole.animationPhase + config.animationSpeed * deltaTime)
       % (Math.PI * 2);
+    const targetActivation = pole.active ? 1 : 0;
+    pole.visualActivation += (
+      targetActivation - pole.visualActivation
+    ) * activationSmoothing;
     updateFieldMeasurements(pole, config);
   }
 }

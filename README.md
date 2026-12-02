@@ -25,7 +25,8 @@ Fjordbound is an HTML5 Canvas puzzle-survival game with a responsive rendering l
 - `js/mission-hud.js` renders the active mission, timer warnings, and objective progress in screen space.
 - `js/campaign-manager.js` resolves five level configurations and tracks the current, completed, and unlocked campaign levels.
 - `js/menu.js` connects menu navigation and campaign-driven level cards to the existing campaign manager and gameplay start callback.
-- `js/settings.js` validates and persists volume, fullscreen, particle, and screen-shake preferences in local storage.
+- `js/settings.js` validates and persists audio volume/mute, fullscreen, particle, and screen-shake preferences in local storage.
+- `js/audio-manager.js` synthesizes original ambient music and sound effects with Web Audio, crossfades game states, applies saved volume settings, and continues silently when Web Audio is unavailable.
 - `js/campaign-hud.js` renders campaign progress and the level selection list in screen space.
 - `js/pressure-debug-renderer.js` displays the pressure-source breakdown and current pressure in screen space while pressure debugging is enabled.
 - `js/ion-focusing.js` gates tube approach on useful magnetic-force alignment, guides entering ions, and maintains focused ions along the centerline.
@@ -36,7 +37,7 @@ Fjordbound is an HTML5 Canvas puzzle-survival game with a responsive rendering l
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, decorative floating ice, shared iceberg array, route metrics, and collision-effect state.
 - `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, generated icebergs, route obstruction highlights, collision particles, and active magnetic fields, plus animated water, fog, decorative floating ice, and snow.
-- `js/main.js` connects the modules, gates gameplay behind the front end, handles movement and field keys, prepares the high-DPI canvas and active level, updates gameplay systems, and manages campaign transitions, restart, completion, and failure.
+- `js/main.js` connects the modules, gates gameplay behind the front end, handles movement and field keys, prepares the high-DPI canvas and active level, updates gameplay systems, and manages campaign transitions, audio events, restart, completion, and failure.
 
 ## Run locally
 
@@ -79,8 +80,18 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 22. Check that the secondary HUD reflects active/focused/lost ions and each pole's active polarity. On narrow screens, HUD panels move below the 16:9 canvas to preserve visibility.
 23. At 70%, confirm the danger state; at 90%, confirm the critical warning and red screen-edge glow. Lower pressure below 90% to verify the critical warning clears.
 24. At 100%, verify the one-shot redline sequence, brief shake and machine-light flicker, then the persistent failure message. Player controls and ion updates stop, while the scene continues rendering.
-25. No audio engine is present. A future audio module can subscribe to the `fjordbound:pressure-critical` window event; it fires once when pressure enters the critical range.
-26. Open the browser developer tools Console and confirm there are no errors.
+25. Open the browser developer tools Console and confirm there are no errors.
+
+## Verify audio and effects
+
+1. Click or press a key once to unlock browser audio. The Settings screen reports whether procedural audio is ready or the browser is continuing silently.
+2. Verify menu ambience, then start a level and confirm gameplay music replaces it. Pause and resume with `Esc`; return to the menu and confirm the music changes again.
+3. Use the Settings sliders and mute toggle. Confirm music and effects respond independently and settings remain saved after a reload.
+4. In gameplay, activate poles, change polarity, move the rig, and spawn ions (`I`) and icebergs (`B`). Confirm each produces a restrained sound.
+5. Focus or lose ions, collide with icebergs, create a tube obstruction, and cross pressure and timer warning thresholds. Check that events do not produce a sound on every frame.
+6. Raise pressure into danger and critical ranges, then complete or fail a mission. Confirm music changes smoothly and the existing redline failure sequence remains intact.
+7. Disable particle effects and screen shake in Settings. Confirm collision particles and iceberg flakes disappear and pressure shake is disabled; the critical visual warning remains readable.
+8. The music and effects are generated procedurally; the project does not require external audio files.
 
 ## Verify the mission timer and objectives
 

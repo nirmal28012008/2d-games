@@ -225,6 +225,7 @@ export function createIon(x, y, charge, config) {
     tubePathProgress: 0,
     tubeTarget: {},
     focusState: "FREE",
+    audioFocusState: "FREE",
     focusStateTime: 0,
     focusAttempted: false,
     pathTarget: { x, y, tangentX: 0, tangentY: 1 },

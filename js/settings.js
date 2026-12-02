@@ -4,6 +4,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   masterVolume: 75,
   musicVolume: 45,
   soundEffectsVolume: 80,
+  muted: false,
   fullscreen: false,
   particleEffects: true,
   screenShake: true,
@@ -15,6 +16,7 @@ const VOLUME_KEYS = Object.freeze([
   "soundEffectsVolume",
 ]);
 const BOOLEAN_KEYS = Object.freeze([
+  "muted",
   "fullscreen",
   "particleEffects",
   "screenShake",
