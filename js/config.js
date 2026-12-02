@@ -93,6 +93,23 @@ function createMagneticInteractionPreset(overrides = {}) {
   });
 }
 
+function createEnergyTubePreset(waypoints, overrides = {}) {
+  const {
+    width = 42,
+    entranceExitProximity = 34,
+    animationSpeed = 24,
+  } = overrides;
+
+  return Object.freeze({
+    width,
+    entranceExitProximity,
+    animationSpeed,
+    waypoints: Object.freeze(
+      waypoints.map(([x, y]) => Object.freeze({ x, y })),
+    ),
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -196,6 +213,37 @@ export const GAME_CONFIG = Object.freeze({
       calvingFrontier: createMagneticInteractionPreset(),
       pressureAbyss: createMagneticInteractionPreset(),
       theLastIce: createMagneticInteractionPreset(),
+    }),
+  }),
+  energyTube: Object.freeze({
+    pathSamplesPerSegment: 24,
+    levels: Object.freeze({
+      frozenPassage: createEnergyTubePreset([
+        [0.5, 0.36], [0.52, 0.44], [0.54, 0.51], [0.53, 0.58],
+        [0.48, 0.66], [0.5, 0.74], [0.61, 0.84], [0.68, 0.96],
+      ]),
+      shiftingCurrents: createEnergyTubePreset([
+        [0.49, 0.36], [0.52, 0.42], [0.55, 0.49], [0.53, 0.55],
+        [0.46, 0.62], [0.44, 0.66], [0.49, 0.7], [0.54, 0.74],
+        [0.58, 0.8], [0.64, 0.87], [0.7, 0.96],
+      ], { width: 40 }),
+      calvingFrontier: createEnergyTubePreset([
+        [0.5, 0.36], [0.53, 0.42], [0.53, 0.48], [0.49, 0.53],
+        [0.44, 0.59], [0.45, 0.64], [0.51, 0.68], [0.53, 0.73],
+        [0.55, 0.78], [0.63, 0.85], [0.69, 0.96],
+      ], { width: 38, animationSpeed: 28 }),
+      pressureAbyss: createEnergyTubePreset([
+        [0.49, 0.36], [0.52, 0.41], [0.51, 0.46], [0.55, 0.51],
+        [0.53, 0.56], [0.46, 0.61], [0.44, 0.66], [0.48, 0.7],
+        [0.54, 0.74], [0.55, 0.79], [0.62, 0.84], [0.67, 0.9],
+        [0.7, 0.96],
+      ], { width: 32, entranceExitProximity: 30, animationSpeed: 32 }),
+      theLastIce: createEnergyTubePreset([
+        [0.5, 0.36], [0.52, 0.41], [0.52, 0.46], [0.5, 0.5],
+        [0.46, 0.54], [0.46, 0.6], [0.5, 0.65], [0.51, 0.69],
+        [0.49, 0.73], [0.48, 0.78], [0.55, 0.82], [0.64, 0.87],
+        [0.68, 0.93], [0.71, 0.97],
+      ], { width: 30, entranceExitProximity: 28, animationSpeed: 36 }),
     }),
   }),
   ionSpawning: Object.freeze({

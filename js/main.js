@@ -8,6 +8,7 @@ import {
   updatePoleFields,
 } from "./magnetic-fields.js";
 import { calculateMagneticForces } from "./magnetic-interactions.js";
+import { createEnergyTube, updateIonTubeDetection } from "./energy-tube.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
 import {
   resolveIonSpawnSettings,
@@ -48,6 +49,12 @@ if (!context) {
 const currentLevel = "frozenPassage";
 const gameState = createInitialState(GAME_CONFIG, currentLevel);
 const ionSpawnSettings = resolveIonSpawnSettings(GAME_CONFIG, currentLevel);
+const energyTube = createEnergyTube(
+  GAME_CONFIG,
+  currentLevel,
+  GAME_CONFIG.canvasWidth,
+  GAME_CONFIG.canvasHeight,
+);
 const camera = createCamera(
   GAME_CONFIG.camera,
   currentLevel,
@@ -149,9 +156,18 @@ function gameLoop(timestamp) {
   updateIonMovement(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
+  updateIonTubeDetection(gameState.ions, energyTube);
   updateFieldHud(fieldHud, gameState.player.poles);
   updateCamera(camera, deltaTime);
-  render(context, gameState, GAME_CONFIG, scene, camera, ionSpawnSettings);
+  render(
+    context,
+    gameState,
+    GAME_CONFIG,
+    scene,
+    camera,
+    ionSpawnSettings,
+    energyTube,
+  );
   window.requestAnimationFrame(gameLoop);
 }
 

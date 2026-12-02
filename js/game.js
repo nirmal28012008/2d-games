@@ -1,6 +1,7 @@
 import { applyCameraTransform } from "./camera.js";
 import { drawIon } from "./ion-renderer.js";
 import { drawMagneticDebug } from "./magnetic-debug-renderer.js";
+import { drawEnergyTube } from "./energy-tube.js";
 import { drawRig } from "./player.js";
 
 function polygon(context, points, fillStyle) {
@@ -415,6 +416,7 @@ export function render(
   scene,
   camera,
   magneticConfig = config.magneticInteraction.levels.frozenPassage,
+  energyTube,
 ) {
   const { canvasWidth: width, canvasHeight: height } = config;
   context.clearRect(0, 0, width, height);
@@ -425,6 +427,9 @@ export function render(
   context.drawImage(scene.world, 0, 0, width, height);
   drawWaterHighlights(context, width, height, state.environmentTime, config.waterHighlightSpeed);
   drawAtmosphere(context, width, height, state.environmentTime, config.fogDriftSpeed);
+  if (energyTube) {
+    drawEnergyTube(context, energyTube, state.environmentTime);
+  }
   for (const ion of state.ions) {
     drawIon(context, ion);
   }
