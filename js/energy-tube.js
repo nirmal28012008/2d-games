@@ -32,12 +32,14 @@ export function createEnergyTube(config, level, canvasWidth, canvasHeight) {
     return { x: x * canvasWidth, y: y * canvasHeight };
   });
   const points = [];
+  const routeSegments = [];
 
   for (let segment = 0; segment < waypoints.length - 1; segment += 1) {
     const p0 = waypoints[Math.max(0, segment - 1)];
     const p1 = waypoints[segment];
     const p2 = waypoints[segment + 1];
     const p3 = waypoints[Math.min(waypoints.length - 1, segment + 2)];
+    const startIndex = points.length;
 
     for (let sample = 0; sample < config.energyTube.pathSamplesPerSegment; sample += 1) {
       const amount = sample / config.energyTube.pathSamplesPerSegment;
@@ -47,8 +49,22 @@ export function createEnergyTube(config, level, canvasWidth, canvasHeight) {
         distance: 0,
       });
     }
+    routeSegments.push({
+      index: segment,
+      startIndex,
+      endIndex: 0,
+      startDistance: 0,
+      endDistance: 0,
+      obstructed: false,
+      blockerCount: 0,
+      obstructionStartDistance: Infinity,
+      obstructionEndDistance: -Infinity,
+    });
   }
-  points.push({ ...waypoints[waypoints.length - 1], distance: 0 });
+  points.push({
+    ...waypoints[waypoints.length - 1],
+    distance: 0,
+  });
 
   let length = 0;
   for (let index = 1; index < points.length; index += 1) {
@@ -56,6 +72,13 @@ export function createEnergyTube(config, level, canvasWidth, canvasHeight) {
     const current = points[index];
     length += Math.hypot(current.x - previous.x, current.y - previous.y);
     current.distance = length;
+  }
+  for (const segment of routeSegments) {
+    segment.endIndex = routeSegments[segment.index + 1]
+      ? routeSegments[segment.index + 1].startIndex
+      : points.length - 1;
+    segment.startDistance = points[segment.startIndex].distance;
+    segment.endDistance = points[segment.endIndex].distance;
   }
   if (length <= 0) {
     throw new RangeError(`Energy-tube preset "${level}" must have a non-zero path length.`);
@@ -68,9 +91,43 @@ export function createEnergyTube(config, level, canvasWidth, canvasHeight) {
     animationSpeed: preset.animationSpeed,
     points,
     length,
+    routeSegments,
     entrance: points[0],
     exit: points[points.length - 1],
   };
+}
+
+export function sampleTubePath(tube, distance, result = {}) {
+  const targetDistance = clamp(distance, 0, tube.length);
+  let low = 0;
+  let high = tube.points.length - 1;
+
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (tube.points[middle].distance < targetDistance) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  const endIndex = Math.min(low, tube.points.length - 1);
+  const start = tube.points[Math.max(0, endIndex - 1)];
+  const end = tube.points[endIndex];
+  const segmentLength = end.distance - start.distance;
+  const amount = segmentLength > 0
+    ? clamp((targetDistance - start.distance) / segmentLength, 0, 1)
+    : 0;
+  const deltaX = end.x - start.x;
+  const deltaY = end.y - start.y;
+  const tangentLength = Math.hypot(deltaX, deltaY) || 1;
+
+  result.x = start.x + deltaX * amount;
+  result.y = start.y + deltaY * amount;
+  result.tangentX = deltaX / tangentLength;
+  result.tangentY = deltaY / tangentLength;
+  result.pathDistance = targetDistance;
+  return result;
 }
 
 export function findNearestTubePoint(x, y, tube, result = {}) {

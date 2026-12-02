@@ -241,6 +241,8 @@ export function createIceberg(
       y: spawnPoint.directionY / directionLength,
     },
     shapeType,
+    collisionKind: "iceberg",
+    restitution: settings.collisionRestitution,
     shape: generateIcebergShape(
       random,
       settings.minimumVertices,
@@ -254,7 +256,7 @@ export function createIceberg(
       radius: collisionRadius,
     },
     active: true,
-    solid: false,
+    solid: true,
     spawnTimestamp: state.environmentTime,
     bobAmplitude: randomBetween(
       settings.bobAmplitudeMinimum,

@@ -255,6 +255,31 @@ export function calculateFocusingPressure(ions, tube, settings, breakdown) {
   return recovery;
 }
 
+export function calculateRouteObstructionPressure(
+  ions,
+  routeStatus,
+  settings,
+  breakdown,
+) {
+  let stalledIonCount = 0;
+  for (const ion of ions) {
+    if (ion.active && ion.routeState === "STALLED") {
+      stalledIonCount += 1;
+    }
+  }
+
+  const obstructedTubeSegments = routeStatus.obstructedSegments;
+  const stalledPressure = stalledIonCount * settings.pressurePerStalledIon;
+  const routePressure = (
+    obstructedTubeSegments * settings.pressurePerObstructedTubeSegment
+  );
+  breakdown.stalledIonCount = stalledIonCount;
+  breakdown.stalledIons = stalledPressure;
+  breakdown.obstructedTubeSegments = obstructedTubeSegments;
+  breakdown.routeObstruction = routePressure;
+  return stalledPressure + routePressure;
+}
+
 export function updateCentralPressure(
   state,
   tube,
@@ -274,6 +299,12 @@ export function updateCentralPressure(
   );
   calculateTubeCongestion(state.ions, tube, settings, breakdown);
   calculateFocusingPressure(state.ions, tube, settings, breakdown);
+  calculateRouteObstructionPressure(
+    state.ions,
+    state.routeStatus,
+    settings,
+    breakdown,
+  );
 
   breakdown.stableFieldRecovery = settings.stableFieldRecoveryRate
     * (1 - breakdown.magneticInstabilityIndex);
@@ -289,8 +320,11 @@ export function updateCentralPressure(
       + breakdown.lostIons
       + breakdown.magneticInstability
       + breakdown.tubeCongestion;
+    const totalPressureIncreaseRate = pressureIncreaseRate
+      + breakdown.stalledIons
+      + breakdown.routeObstruction;
     const netPressureRate = clamp(
-      pressureIncreaseRate - breakdown.recovery,
+      totalPressureIncreaseRate - breakdown.recovery,
       -breakdown.recovery,
       settings.maximumPressureRiseRate,
     );

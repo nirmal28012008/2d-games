@@ -5,6 +5,10 @@ import { drawCollisionDebug } from "./collision-debug-renderer.js";
 import { drawPressureDebug } from "./pressure-debug-renderer.js";
 import { drawEnergyTube } from "./energy-tube.js";
 import { drawIcebergs } from "./icebergs.js";
+import {
+  drawIcebergImpactParticles,
+  drawRouteObstructions,
+} from "./route-obstruction.js";
 import { drawRig } from "./player.js";
 
 const REDUCED_MOTION = typeof window !== "undefined"
@@ -467,10 +471,12 @@ export function render(
       state.environmentTime,
       focusedIonCount,
     );
+    drawRouteObstructions(context, energyTube, state.environmentTime);
   }
   for (const ion of state.ions) {
     drawIon(context, ion);
   }
+  drawIcebergImpactParticles(context, state.impactParticles);
   for (const floe of state.floatingIce) {
     drawFloatingIce(context, floe, state.environmentTime);
   }

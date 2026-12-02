@@ -1,4 +1,5 @@
 import { resolveCircleToChannel } from "./collision.js";
+import { updateIonRouteConstraint } from "./route-obstruction.js";
 
 let nextIonId = 1;
 
@@ -235,6 +236,18 @@ export function createIon(x, y, charge, config) {
     collisionType: "",
     collisionPointX: x,
     collisionPointY: y,
+    icebergCollisionThisFrame: false,
+    wasTouchingIceberg: false,
+    icebergContactX: x,
+    icebergContactY: y,
+    icebergContactNormalX: 0,
+    icebergContactNormalY: 0,
+    routeState: "OPEN",
+    routeSpeedScale: 1,
+    stalledTubeSegment: -1,
+    stalledDuration: 0,
+    routeTarget: {},
+    routeCorrectionTarget: {},
     pressureHistory: {
       forceMagnitude: 0,
       velocityX: 0,
@@ -329,6 +342,7 @@ export function updateIonMovement(
   config,
   focusingConfig = null,
   energyTube = null,
+  routeSettings = null,
 ) {
   if (deltaTime <= 0) {
     return;
@@ -343,9 +357,30 @@ export function updateIonMovement(
     ion.previousX = ion.x;
     ion.previousY = ion.y;
     ion.previousTubeDistance = energyTube ? ion.tubeDistance : Infinity;
+    const stalledByRoute = energyTube && routeSettings
+      ? updateIonRouteConstraint(ion, energyTube, routeSettings, deltaTime)
+      : false;
+    const routeSpeedScale = routeSettings ? ion.routeSpeedScale : 1;
+    if (stalledByRoute) {
+      ion.vx = 0;
+      ion.vy = 0;
+      ion.baseVelocity.x = 0;
+      ion.baseVelocity.y = 0;
+      ion.magneticVelocity.x = 0;
+      ion.magneticVelocity.y = 0;
+      ion.focusingVelocity.x = 0;
+      ion.focusingVelocity.y = 0;
+      ion.magneticAcceleration.x = 0;
+      ion.magneticAcceleration.y = 0;
+      ion.focusingAcceleration.x = 0;
+      ion.focusingAcceleration.y = 0;
+      updateIonTrail(ion, deltaTime, config);
+      continue;
+    }
+
     ion.pathDistance = Math.min(
       config.path.length,
-      ion.pathDistance + ion.speed * deltaTime,
+      ion.pathDistance + ion.speed * routeSpeedScale * deltaTime,
     );
     ion.pathProgress = ion.pathDistance / config.path.length;
     const targetDistance = Math.min(
@@ -372,8 +407,9 @@ export function updateIonMovement(
     const targetSpeed = targetDistance === config.path.length
       ? Math.min(ion.speed, targetDistanceFromIon * config.pathFollowingStrength)
       : ion.speed;
-    const desiredVelocityX = directionX * targetSpeed - directionY * drift;
-    const desiredVelocityY = directionY * targetSpeed + directionX * drift;
+    const adjustedTargetSpeed = targetSpeed * routeSpeedScale;
+    const desiredVelocityX = directionX * adjustedTargetSpeed - directionY * drift;
+    const desiredVelocityY = directionY * adjustedTargetSpeed + directionX * drift;
     const steering = 1 - Math.exp(-config.pathFollowingStrength * deltaTime);
     ion.baseVelocity.x += (desiredVelocityX - ion.baseVelocity.x) * steering;
     ion.baseVelocity.y += (desiredVelocityY - ion.baseVelocity.y) * steering;
@@ -396,6 +432,22 @@ export function updateIonMovement(
     ) * focusingDamping;
     ion.vx = ion.baseVelocity.x + ion.magneticVelocity.x + ion.focusingVelocity.x;
     ion.vy = ion.baseVelocity.y + ion.magneticVelocity.y + ion.focusingVelocity.y;
+
+    if (routeSpeedScale < 1) {
+      const tangentX = ion.routeTarget.tangentX;
+      const tangentY = ion.routeTarget.tangentY;
+      const forwardSpeed = ion.vx * tangentX + ion.vy * tangentY;
+      const maximumForwardSpeed = ion.speed * routeSpeedScale;
+      if (forwardSpeed > maximumForwardSpeed) {
+        const correction = forwardSpeed - maximumForwardSpeed;
+        const correctionX = tangentX * correction;
+        const correctionY = tangentY * correction;
+        ion.vx -= correctionX;
+        ion.vy -= correctionY;
+        ion.baseVelocity.x -= correctionX;
+        ion.baseVelocity.y -= correctionY;
+      }
+    }
 
     const resultingSpeed = Math.hypot(ion.vx, ion.vy);
     if (resultingSpeed > ion.maximumSpeed) {

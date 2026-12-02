@@ -14,9 +14,9 @@ function drawLine(context, label, value, y, color = "#c8e8f4") {
 export function drawPressureDebug(context, state, config) {
   const { pressure, maxPressure, pressureBreakdown: breakdown } = state;
   const x = 16;
-  const y = config.canvasHeight - 186;
+  const y = config.canvasHeight - 206;
   const width = 300;
-  const height = 150;
+  const height = 190;
 
   context.save();
   context.fillStyle = "rgba(3, 17, 29, 0.88)";
@@ -61,23 +61,37 @@ export function drawPressureDebug(context, state, config) {
   );
   drawLine(
     context,
+    `Stalled ions (${breakdown.stalledIonCount})`,
+    formatRate(breakdown.stalledIons),
+    y + 114,
+    "#ffb56e",
+  );
+  drawLine(
+    context,
+    `Blocked segments (${breakdown.obstructedTubeSegments})`,
+    formatRate(breakdown.routeObstruction),
+    y + 130,
+    "#ff8c70",
+  );
+  drawLine(
+    context,
     `Focused recovery (${breakdown.focusedCount})`,
     formatRate(-breakdown.focusingRecovery),
-    y + 98,
+    y + 146,
     "#9febaa",
   );
   drawLine(
     context,
     "Total recovery",
     formatRate(-breakdown.recovery),
-    y + 114,
+    y + 162,
     "#9febaa",
   );
 
   context.fillStyle = "#f4fbff";
   context.font = "600 12px Segoe UI, sans-serif";
-  context.fillText("CURRENT PRESSURE", 30, y + 133);
+  context.fillText("CURRENT PRESSURE", 30, y + 178);
   context.textAlign = "right";
-  context.fillText(`${pressure.toFixed(1)} / ${maxPressure.toFixed(0)}`, 286, y + 133);
+  context.fillText(`${pressure.toFixed(1)} / ${maxPressure.toFixed(0)}`, 286, y + 178);
   context.restore();
 }

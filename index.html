@@ -130,6 +130,26 @@
           </div>
           <p class="pressure-hud__note">90% REDLINE · QUADRUPOLE CORE</p>
         </aside>
+        <aside
+          class="route-hud"
+          id="route-hud"
+          data-route-state="clear"
+          aria-label="Tube route obstruction status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <h2 class="route-hud__title">TUBE ROUTE</h2>
+          <p class="route-hud__status">
+            <span>STATUS</span>
+            <strong data-route-status aria-label="Tube route clear">CLEAR</strong>
+          </p>
+          <dl class="route-hud__counts">
+            <div><dt>Total segments</dt><dd data-route-total>0</dd></div>
+            <div><dt>Open</dt><dd data-route-open>0</dd></div>
+            <div><dt>Obstructed</dt><dd data-route-obstructed>0</dd></div>
+            <div><dt>Stalled ions</dt><dd data-route-stalled>0</dd></div>
+          </dl>
+        </aside>
         <aside class="focus-hud" id="focus-hud" aria-label="Ion focusing status">
           <h2 class="focus-hud__title">ION FOCUS</h2>
           <dl class="focus-hud__counts">

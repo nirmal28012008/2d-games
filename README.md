@@ -1,22 +1,24 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable winding energy tube, central pressure simulation, an animated pressure HUD, a one-shot redline failure sequence, and configurable drifting iceberg obstacles. Magnetic fields can help focus ions into and along the tube. Iceberg contacts are detection-only; route-blocking consequences and level progression are not implemented.
+Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, a controllable quadrupole rig, magnetic poles, ions moving through a winding channel, a configurable energy tube, central pressure simulation, an animated pressure HUD, a one-shot redline failure sequence, and drifting iceberg obstacles. Icebergs collide with the rig and ions, obstruct individual tube segments, stall focused ions, and add pressure while the route is blocked. Level progression is not implemented.
 
 ## Project files
 
 - `index.html` provides the page shell, title, accessible canvas, and module entry point.
 - `style.css` styles the responsive game frame and dark fjord-inspired page.
-- `js/config.js` contains canvas, frame timing, environment, player, magnetic-field, ion-spawning, movement, path, trail, magnetic-interaction, central-pressure, pressure-failure, and iceberg-generation settings for each planned level.
+- `js/config.js` contains canvas, frame timing, environment, player, magnetic-field, ion-spawning, movement, path, trail, magnetic-interaction, central-pressure, pressure-failure, iceberg-generation, and route-obstruction settings for each planned level.
 - `js/camera.js` provides reusable camera creation, movement, zoom, bounds, smoothing, reset, and transform helpers.
 - `js/magnetic-fields.js` stores the four independent poles and provides activation, polarity, strength, and field-update functions.
 - `js/magnetic-field-renderer.js` draws the active pole fields and animated field lines separately from field-state calculations.
 - `js/magnetic-interactions.js` calculates stable polarity-dependent forces from the active poles and records per-ion interaction diagnostics.
 - `js/magnetic-debug-renderer.js` displays force vectors, nearest poles, and force magnitudes while magnetic debug mode is enabled.
 - `js/energy-tube.js` builds each level's curved tube path, detects ion position relative to the tube, and renders its walls, energy line, and entrance/exit markers.
-- `js/collision.js` provides reusable circle, rectangle, segment, tube-wall, world-boundary, and fjord-channel collision queries and stable responses; it also resolves ion pairs and explicitly configured solid obstacles.
+- `js/collision.js` provides reusable circle, rectangle, segment, tube-wall, world-boundary, and fjord-channel collision queries and stable responses; it also resolves ion pairs and solid iceberg obstacles.
 - `js/collision-debug-renderer.js` draws ion and rig hitboxes, iceberg circles, tube collision boundaries, and recent contact points when collision debugging is enabled.
-- `js/icebergs.js` creates irregular ice floes, schedules and animates them, draws their icy details, and records non-blocking contacts with the rig, ions, and world bounds.
-- `js/central-pressure.js` calculates pressure-rate contributions from unfocused and lost ions, magnetic instability, tube congestion, and focusing recovery.
+- `js/icebergs.js` creates irregular solid ice floes, schedules and animates them, draws their icy details, and records contacts with the rig, ions, and world bounds.
+- `js/route-obstruction.js` detects icebergs intersecting individual tube segments, constrains focused ions before blocked segments, and renders collision effects and route highlights.
+- `js/route-hud.js` displays live tube-segment, obstruction, and stalled-ion counts in screen space.
+- `js/central-pressure.js` calculates pressure-rate contributions from unfocused and lost ions, magnetic instability, tube congestion, stalled ions, blocked segments, and focusing recovery.
 - `js/pressure-failure.js` resolves the selected pressure thresholds and triggers the terminal redline state once.
 - `js/pressure-hud.js` presents the live pressure value, percentage, warning state, and animated gauge in screen space.
 - `js/pressure-debug-renderer.js` displays the pressure-source breakdown and current pressure in screen space while pressure debugging is enabled.
@@ -26,9 +28,9 @@ Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a r
 - `js/ion-renderer.js` draws the positive and negative ion glows, charge symbols, motion trails, magnetic feedback, and focusing-state cues.
 - `js/hud.js` keeps the magnetic status and strength display in screen space, independent of the world camera.
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
-- `js/state.js` creates the initial game state, player rig, snow, decorative floating ice, and the shared iceberg array and spawner metadata.
-- `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, generated icebergs, and active magnetic fields, plus animated water, fog, decorative floating ice, and snow.
-- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas, level camera and tube, updates focusing, iceberg, and pressure systems, freezes gameplay after a redline breach, and keeps rendering the failure sequence.
+- `js/state.js` creates the initial game state, player rig, snow, decorative floating ice, shared iceberg array, route metrics, and collision-effect state.
+- `js/game.js` draws cached screen-stable mountain and sky layers, camera-transformed glaciers, fjord, tube, rig, generated icebergs, route obstruction highlights, collision particles, and active magnetic fields, plus animated water, fog, decorative floating ice, and snow.
+- `js/main.js` connects the modules, handles movement and field keys, prepares the high-DPI canvas, level camera and tube, updates focusing, iceberg, route-obstruction, and pressure systems, freezes gameplay after a redline breach, and keeps rendering the failure sequence.
 
 ## Run locally
 
@@ -47,17 +49,18 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 9. Confirm the glowing energy tube winds through the fjord, with visible entrance and exit markers. Magnetic pole configurations that direct a force towards the tube can bring ions into an approach state; poorly aligned configurations do not provide capture assistance.
 10. Inspect the ion-focus HUD for active, approaching, focused, and lost counts and the focused share of active ions. Focused ions follow the tube and stay within its interior; approaching, entering, focused, and lost ions use distinct visual indicators.
 11. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
-12. Wait 13–15 seconds for the Frozen Passage iceberg spawner, or press `B` to request a test iceberg. The current preset allows up to three small icebergs; other planned level presets configure mixed sizes, different spawn intervals, and up to eight active icebergs.
+12. Wait for the Frozen Passage iceberg spawner, or press `B` to request a test iceberg. Each planned level has its own iceberg size, density, and interval settings.
 13. Confirm generated icebergs drift and rotate slowly, show varied polygon silhouettes and icy surface details, and avoid overlapping the rig, ions, or other icebergs at spawn time.
 14. Press `C` to show ion circles, rig bounds, tube collision boundaries, iceberg collision circles, and detected contacts; press `C` again to hide them. `M` continues to toggle magnetic-force debug independently.
-15. Observe ions touching each other and the tube: pairs should separate gently, focused ions stay within the tube, and ions without a valid approach remain outside the tube wall. Decorative floating ice and snow do not collide; generated icebergs only record contacts and do not block movement or change pressure.
-16. Move the rig against the fjord edges and confirm it stays inside the water route. Iceberg `collisionShape` circles participate in contact detection but are marked non-solid during this phase.
-17. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
-18. Press `P` to toggle pressure diagnostics. The panel reports source/recovery rates and current pressure; pressure is clamped between zero and the configured maximum.
-19. Check that unfocused/lost ions and unstable or congested tube traffic raise pressure gradually, while focused ions and stable conditions let it recover. The pressure calculation has presets for all five planned levels.
-20. Confirm the pressure HUD displays the current and maximum pressure, percentage, fill level, and the correct stable, caution, danger, or critical warning. Pressure failure begins only at the redline.
-21. Check that the secondary HUD reflects active/focused/lost ions and each pole's active polarity. On narrow screens, HUD panels move below the 16:9 canvas to preserve visibility.
-22. At 70%, confirm the danger state; at 90%, confirm the critical warning and red screen-edge glow. Lower pressure below 90% to verify the critical warning clears.
-23. At 100%, verify the one-shot redline sequence, brief shake and machine-light flicker, then the persistent failure message. Player controls and ion updates stop, while the scene continues rendering.
-24. No audio engine is present. A future audio module can subscribe to the `fjordbound:pressure-critical` window event; it fires once when pressure enters the critical range.
-25. Open the browser developer tools Console and confirm there are no errors. Level progression and iceberg-triggered route or pressure consequences are not implemented.
+15. Observe ions touching each other and the tube: pairs should separate gently, focused ions stay within the tube, and ions without a valid approach remain outside the tube wall. Decorative floating ice and snow do not collide; generated icebergs are solid obstacles.
+16. Move the rig against the fjord edges and an iceberg; it should remain inside the water route and be deflected by the iceberg rather than pass through it. Ions colliding with icebergs should bounce or deflect and show a brief impact effect.
+17. Press `B` to spawn icebergs until one intersects the glowing tube. Confirm only the intersected route segments are highlighted and the route HUD reports `PARTIALLY BLOCKED` or `BLOCKED`; unobstructed segments remain usable.
+18. Focus an ion toward a blocked segment. It should slow before the obstruction and become `STALLED` if it reaches the stop point, without being counted as `LOST`. Clear or move the obstruction and confirm the route status and stalled-ion count update.
+19. Toggle `P` to view pressure diagnostics. Stalled ions and obstructed segments should contribute configurable pressure, and those contributions should return to zero when the route clears.
+20. Resize the browser and confirm the canvas preserves its 16:9 shape and both HUDs remain readable.
+21. Confirm the pressure HUD displays the current and maximum pressure, percentage, fill level, and the correct stable, caution, danger, or critical warning. Pressure failure begins only at the redline.
+22. Check that the secondary HUD reflects active/focused/lost ions and each pole's active polarity. On narrow screens, HUD panels move below the 16:9 canvas to preserve visibility.
+23. At 70%, confirm the danger state; at 90%, confirm the critical warning and red screen-edge glow. Lower pressure below 90% to verify the critical warning clears.
+24. At 100%, verify the one-shot redline sequence, brief shake and machine-light flicker, then the persistent failure message. Player controls and ion updates stop, while the scene continues rendering.
+25. No audio engine is present. A future audio module can subscribe to the `fjordbound:pressure-critical` window event; it fires once when pressure enters the critical range.
+26. Open the browser developer tools Console and confirm there are no errors. Level progression and victory conditions are not implemented.

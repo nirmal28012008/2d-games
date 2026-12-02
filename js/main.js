@@ -9,6 +9,12 @@ import {
   resolvePressureFailureSettings,
   updatePressureFailure,
 } from "./pressure-failure.js";
+import {
+  detectRouteObstruction,
+  resolveRouteObstructionSettings,
+  updateIcebergImpactParticles,
+  updateRouteStatus,
+} from "./route-obstruction.js";
 import { createBackground, render, update } from "./game.js";
 import {
   activatePole,
@@ -25,6 +31,7 @@ import {
 import { createFocusingHud, updateFocusingHud } from "./focusing-hud.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
 import { createPressureHud, updatePressureHud } from "./pressure-hud.js";
+import { createRouteHud, updateRouteHud } from "./route-hud.js";
 import {
   resolveIcebergSettings,
   spawnIceberg,
@@ -80,6 +87,10 @@ const focusingSettings = resolveIonFocusingSettings(GAME_CONFIG, currentLevel);
 const pressureSettings = resolveCentralPressureSettings(GAME_CONFIG, currentLevel);
 const pressureFailureSettings = resolvePressureFailureSettings(GAME_CONFIG, currentLevel);
 const icebergSettings = resolveIcebergSettings(GAME_CONFIG, currentLevel);
+const routeObstructionSettings = resolveRouteObstructionSettings(
+  GAME_CONFIG,
+  currentLevel,
+);
 const camera = createCamera(
   GAME_CONFIG.camera,
   currentLevel,
@@ -97,6 +108,7 @@ const focusingHud = createFocusingHud(
   gameState.player.poles,
 );
 const pressureHud = createPressureHud(document.querySelector("#pressure-hud"));
+const routeHud = createRouteHud(document.querySelector("#route-hud"));
 const failureOverlay = document.querySelector("#failure-overlay");
 if (!failureOverlay) {
   throw new Error('Required failure overlay "#failure-overlay" was not found.');
@@ -212,6 +224,7 @@ function gameLoop(timestamp) {
   } else {
     update(gameState, deltaTime, GAME_CONFIG);
     updateIcebergs(gameState, deltaTime, icebergSettings);
+    detectRouteObstruction(gameState.icebergs, energyTube);
     updatePlayer(gameState.player, pressedKeys, deltaTime, GAME_CONFIG);
     updatePoleFields(
       gameState.player.poles,
@@ -230,9 +243,16 @@ function gameLoop(timestamp) {
       ionSpawnSettings,
       focusingSettings,
       energyTube,
+      routeObstructionSettings,
     );
     updateCollisions(gameState, GAME_CONFIG, energyTube, deltaTime);
     updateIcebergCollisions(gameState, icebergSettings);
+    updateIcebergImpactParticles(
+      gameState,
+      deltaTime,
+      routeObstructionSettings,
+    );
+    updateRouteStatus(gameState, energyTube);
     updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
     updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
     updateIonTubeDetection(gameState.ions, energyTube);
@@ -245,6 +265,7 @@ function gameLoop(timestamp) {
     );
     updateFieldHud(fieldHud, gameState.player.poles);
     updateFocusingHud(focusingHud, gameState.ions, gameState.player.poles);
+    updateRouteHud(routeHud, gameState.routeStatus);
     updateCamera(camera, deltaTime);
 
     if (updatePressureFailure(gameState, deltaTime, pressureFailureSettings)) {

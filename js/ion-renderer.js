@@ -112,6 +112,26 @@ export function drawIon(context, ion) {
     context.setLineDash([]);
   }
 
+  if (ion.routeState === "STALLED") {
+    context.globalAlpha = 0.62 + 0.24 * Math.sin(ion.animationPhase * 1.4);
+    context.setLineDash([3, 3]);
+    context.strokeStyle = "#ffad68";
+    context.lineWidth = 1.8;
+    context.beginPath();
+    context.arc(0, 0, coreRadius + 8, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+  } else if (ion.routeState === "SLOWING") {
+    context.globalAlpha = 0.46;
+    context.setLineDash([2, 4]);
+    context.strokeStyle = "#ffd08b";
+    context.lineWidth = 1.2;
+    context.beginPath();
+    context.arc(0, 0, coreRadius + 6, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+  }
+
   if (ion.collisionFlash > 0) {
     const strength = Math.min(1, ion.collisionFlash / 0.18);
     const flashRadius = coreRadius + 5 + (1 - strength) * 4;

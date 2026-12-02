@@ -278,6 +278,86 @@ canvas {
   animation: pressure-critical-pulse 1.4s ease-in-out infinite;
 }
 
+.route-hud {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 14px;
+  width: min(190px, calc(100% - 28px));
+  padding: 11px 12px;
+  transform: translateY(-50%);
+  border: 1px solid rgb(153 214 225 / 34%);
+  border-radius: 9px;
+  background: linear-gradient(145deg, rgb(5 20 33 / 93%), rgb(9 35 49 / 90%));
+  box-shadow: 0 8px 26px rgb(0 0 0 / 28%);
+  color: #e2f2f2;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: border-color 260ms ease, box-shadow 260ms ease;
+}
+
+.route-hud[data-route-state="partially-blocked"] {
+  border-color: #eaa35e;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 28%), 0 0 16px rgb(234 163 94 / 20%);
+}
+
+.route-hud[data-route-state="blocked"] {
+  border-color: #f06b62;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 28%), 0 0 18px rgb(240 107 98 / 28%);
+}
+
+.route-hud__title {
+  margin: 0 0 8px;
+  color: #bce6e6;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.route-hud__status,
+.route-hud__counts div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.route-hud__status {
+  margin: 0 0 7px;
+  color: #8eaebe;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.route-hud__status strong {
+  color: #8de5df;
+  font-size: 0.62rem;
+  text-align: right;
+}
+
+.route-hud[data-route-state="partially-blocked"] .route-hud__status strong {
+  color: #ffc078;
+}
+
+.route-hud[data-route-state="blocked"] .route-hud__status strong {
+  color: #ff8e83;
+}
+
+.route-hud__counts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  margin: 0;
+  color: #a9c7cd;
+  font-size: 0.63rem;
+}
+
+.route-hud__counts dd {
+  margin: 0;
+  color: #e2f2f2;
+  font-weight: 700;
+}
+
 .pressure-hud__header,
 .pressure-hud__reading {
   display: flex;
@@ -766,6 +846,17 @@ kbd {
     padding: 5px 7px;
   }
 
+  .route-hud {
+    padding: 7px 9px;
+  }
+
+  .route-hud__title,
+  .route-hud__status,
+  .route-hud__status strong,
+  .route-hud__counts {
+    font-size: 0.55rem;
+  }
+
   .focus-hud__title {
     margin-bottom: 4px;
     font-size: 0.56rem;
@@ -791,12 +882,14 @@ kbd {
 
   .field-hud,
   .pressure-hud,
+  .route-hud,
   .focus-hud {
     position: relative;
     inset: auto;
     width: 100%;
     max-width: none;
     z-index: 1;
+    transform: none;
     border-right: 0;
     border-left: 0;
     border-radius: 0;
@@ -809,6 +902,11 @@ kbd {
 
   .pressure-hud {
     padding: 11px 12px 9px;
+    box-shadow: none;
+  }
+
+  .route-hud {
+    padding: 10px 12px;
     box-shadow: none;
   }
 

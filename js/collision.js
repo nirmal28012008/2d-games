@@ -444,8 +444,8 @@ export function resolveCollision(bodyA, bodyB, options = DEFAULT_COLLISION_OPTIO
           nearest = distances[index];
         }
       }
-      normalX = isCircleA ? nearest.x : -nearest.x;
-      normalY = isCircleA ? nearest.y : -nearest.y;
+      normalX = isCircleA ? -nearest.x : nearest.x;
+      normalY = isCircleA ? -nearest.y : nearest.y;
       penetration = circle.radius + nearest.distance;
     }
   } else {
@@ -582,9 +582,18 @@ function resolveAgainstObstacles(body, obstacles, bodyIsStatic = false) {
     const collided = resolveCollision(body, shape, {
       staticA: bodyIsStatic,
       staticB: true,
-      restitution: 0.05,
+      restitution: Number.isFinite(obstacle.restitution)
+        ? obstacle.restitution
+        : 0.05,
     });
     if (collided) {
+      if (obstacle.collisionKind === "iceberg") {
+        body.icebergCollisionThisFrame = true;
+        body.icebergContactX = (body.x + shape.x) / 2;
+        body.icebergContactY = (body.y + shape.y) / 2;
+        body.icebergContactNormalX = body.x - shape.x;
+        body.icebergContactNormalY = body.y - shape.y;
+      }
       recordCollision(
         body,
         "obstacle",
@@ -603,8 +612,69 @@ function resolveAgainstObstacles(body, obstacles, bodyIsStatic = false) {
   }
 }
 
+function moveRectangleOutOfIcebergs(rectangle, obstacles, config) {
+  const halfWidth = rectangle.collisionWidth / 2;
+  const halfHeight = rectangle.collisionHeight / 2;
+  for (const obstacle of obstacles) {
+    const shape = getObstacleShape(obstacle);
+    if (
+      !shape
+      || shape.type !== "circle"
+      || !checkCircleRectangleCollision(shape, rectangle)
+    ) {
+      continue;
+    }
+
+    const clearance = shape.radius + 0.02;
+    const candidates = [
+      { x: shape.x - clearance - halfWidth, y: rectangle.y },
+      { x: shape.x + clearance + halfWidth, y: rectangle.y },
+      { x: rectangle.x, y: shape.y - clearance - halfHeight },
+      { x: rectangle.x, y: shape.y + clearance + halfHeight },
+    ];
+    let best = null;
+    let bestDistanceSquared = Infinity;
+
+    for (const candidate of candidates) {
+      const position = {
+        ...rectangle,
+        x: candidate.x,
+        y: candidate.y,
+        collisionBounds: {},
+      };
+      resolveRectangleToChannel(position, config);
+      if (
+        obstacles.some((other) => {
+          const otherShape = getObstacleShape(other);
+          return otherShape && checkCircleRectangleCollision(otherShape, position);
+        })
+      ) {
+        continue;
+      }
+
+      const offsetX = position.x - rectangle.x;
+      const offsetY = position.y - rectangle.y;
+      const distanceSquared = offsetX * offsetX + offsetY * offsetY;
+      if (distanceSquared < bestDistanceSquared) {
+        best = position;
+        bestDistanceSquared = distanceSquared;
+      }
+    }
+
+    if (best) {
+      rectangle.x = best.x;
+      rectangle.y = best.y;
+      rectangle.collisionBounds = best.collisionBounds;
+    }
+  }
+}
+
 export function updateCollisions(state, config, tube, deltaTime) {
   state.player.collisionFlash = Math.max(0, state.player.collisionFlash - deltaTime);
+  state.player.icebergCollisionThisFrame = false;
+  for (const ion of state.ions) {
+    ion.icebergCollisionThisFrame = false;
+  }
 
   const ions = state.ions;
   for (let first = 0; first < ions.length; first += 1) {
@@ -655,4 +725,5 @@ export function updateCollisions(state, config, tube, deltaTime) {
 
   resolveAgainstObstacles(state.player, state.icebergs, false);
   resolveRectangleToChannel(state.player, config);
+  moveRectangleOutOfIcebergs(state.player, state.icebergs, config);
 }

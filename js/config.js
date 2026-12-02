@@ -167,6 +167,8 @@ function createCentralPressurePreset(overrides = {}) {
     cancellationWeight = 0.35,
     turnWeight = 0.25,
     poleImbalanceWeight = 0.3,
+    pressurePerStalledIon = 0.8,
+    pressurePerObstructedTubeSegment = 0.16,
   } = overrides;
 
   return Object.freeze({
@@ -191,6 +193,8 @@ function createCentralPressurePreset(overrides = {}) {
     cancellationWeight,
     turnWeight,
     poleImbalanceWeight,
+    pressurePerStalledIon,
+    pressurePerObstructedTubeSegment,
   });
 }
 
@@ -234,6 +238,7 @@ function createIcebergPreset(overrides = {}) {
     maximumActiveIcebergs = 8,
     spawnIntervalMinimum = 8,
     spawnIntervalMaximum = 15,
+    collisionRestitution = 0.06,
     sizeWeights = { small: 0.4, medium: 0.4, large: 0.2 },
   } = overrides;
 
@@ -241,8 +246,23 @@ function createIcebergPreset(overrides = {}) {
     maximumActiveIcebergs,
     spawnIntervalMinimum,
     spawnIntervalMaximum,
+    collisionRestitution,
     sizeWeights: Object.freeze({ ...sizeWeights }),
     spawnRegions: ICEBERG_SPAWN_REGIONS,
+  });
+}
+
+function createRouteObstructionPreset(overrides = {}) {
+  const {
+    stallApproachDistance = 36,
+    stopBuffer = 4,
+    stopTriggerDistance = 1.5,
+  } = overrides;
+
+  return Object.freeze({
+    stallApproachDistance,
+    stopBuffer,
+    stopTriggerDistance,
   });
 }
 
@@ -449,6 +469,8 @@ export const GAME_CONFIG = Object.freeze({
         focusedRecoveryPerIon: 0.4,
         maximumPressureRiseRate: 5,
         maximumPressureRecoveryRate: 3,
+        pressurePerStalledIon: 0.55,
+        pressurePerObstructedTubeSegment: 0.08,
       }),
       shiftingCurrents: createCentralPressurePreset({
         basePressure: 7,
@@ -461,6 +483,8 @@ export const GAME_CONFIG = Object.freeze({
         focusedRecoveryPerIon: 0.42,
         maximumPressureRiseRate: 6.5,
         maximumPressureRecoveryRate: 2.7,
+        pressurePerStalledIon: 0.75,
+        pressurePerObstructedTubeSegment: 0.12,
       }),
       calvingFrontier: createCentralPressurePreset({
         basePressure: 9,
@@ -473,6 +497,8 @@ export const GAME_CONFIG = Object.freeze({
         focusedRecoveryPerIon: 0.44,
         maximumPressureRiseRate: 7.5,
         maximumPressureRecoveryRate: 2.4,
+        pressurePerStalledIon: 0.95,
+        pressurePerObstructedTubeSegment: 0.16,
       }),
       pressureAbyss: createCentralPressurePreset({
         basePressure: 11,
@@ -485,6 +511,8 @@ export const GAME_CONFIG = Object.freeze({
         focusedRecoveryPerIon: 0.46,
         maximumPressureRiseRate: 8.5,
         maximumPressureRecoveryRate: 2.1,
+        pressurePerStalledIon: 1.2,
+        pressurePerObstructedTubeSegment: 0.21,
       }),
       theLastIce: createCentralPressurePreset({
         basePressure: 12,
@@ -497,6 +525,8 @@ export const GAME_CONFIG = Object.freeze({
         focusedRecoveryPerIon: 0.48,
         maximumPressureRiseRate: 9.5,
         maximumPressureRecoveryRate: 1.8,
+        pressurePerStalledIon: 1.45,
+        pressurePerObstructedTubeSegment: 0.26,
       }),
     }),
   }),
@@ -513,6 +543,8 @@ export const GAME_CONFIG = Object.freeze({
     maximumActiveIcebergs: 8,
     spawnAttempts: 18,
     spawnClearance: 8,
+    maximumImpactParticles: 48,
+    impactParticleCount: 4,
     minimumVertices: 7,
     maximumVertices: 11,
     bobAmplitudeMinimum: 1.5,
@@ -552,31 +584,69 @@ export const GAME_CONFIG = Object.freeze({
         maximumActiveIcebergs: 3,
         spawnIntervalMinimum: 13,
         spawnIntervalMaximum: 15,
+        collisionRestitution: 0.04,
         sizeWeights: { small: 1, medium: 0, large: 0 },
       }),
       shiftingCurrents: createIcebergPreset({
         maximumActiveIcebergs: 5,
         spawnIntervalMinimum: 10,
         spawnIntervalMaximum: 13,
+        collisionRestitution: 0.06,
         sizeWeights: { small: 0.56, medium: 0.38, large: 0.06 },
       }),
       calvingFrontier: createIcebergPreset({
         maximumActiveIcebergs: 7,
         spawnIntervalMinimum: 8,
         spawnIntervalMaximum: 11,
+        collisionRestitution: 0.08,
         sizeWeights: { small: 0.25, medium: 0.5, large: 0.25 },
       }),
       pressureAbyss: createIcebergPreset({
         maximumActiveIcebergs: 8,
         spawnIntervalMinimum: 8,
         spawnIntervalMaximum: 10,
+        collisionRestitution: 0.1,
         sizeWeights: { small: 0.1, medium: 0.42, large: 0.48 },
       }),
       theLastIce: createIcebergPreset({
         maximumActiveIcebergs: 8,
         spawnIntervalMinimum: 8,
         spawnIntervalMaximum: 9,
+        collisionRestitution: 0.12,
         sizeWeights: { small: 0.3, medium: 0.35, large: 0.35 },
+      }),
+    }),
+  }),
+  routeObstruction: Object.freeze({
+    impactParticleCount: 4,
+    minimumImpactSpeed: 20,
+    maximumImpactSpeed: 52,
+    impactParticleLifetime: 0.34,
+    levels: Object.freeze({
+      frozenPassage: createRouteObstructionPreset({
+        stallApproachDistance: 54,
+        stopBuffer: 4,
+        stopTriggerDistance: 1.5,
+      }),
+      shiftingCurrents: createRouteObstructionPreset({
+        stallApproachDistance: 44,
+        stopBuffer: 4,
+        stopTriggerDistance: 1.5,
+      }),
+      calvingFrontier: createRouteObstructionPreset({
+        stallApproachDistance: 36,
+        stopBuffer: 3.5,
+        stopTriggerDistance: 1.5,
+      }),
+      pressureAbyss: createRouteObstructionPreset({
+        stallApproachDistance: 28,
+        stopBuffer: 3,
+        stopTriggerDistance: 1.5,
+      }),
+      theLastIce: createRouteObstructionPreset({
+        stallApproachDistance: 22,
+        stopBuffer: 2.5,
+        stopTriggerDistance: 1.5,
       }),
     }),
   }),
