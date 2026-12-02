@@ -1,4 +1,35 @@
-export function createInitialState(config = {}) {
+import { GAME_CONFIG } from "./config.js";
+import { updatePlayerCollisionBounds } from "./player.js";
+
+function createPlayerState(config, level) {
+  const settings = config.player || GAME_CONFIG.player;
+  const preset = settings.levels[level];
+  if (!preset) {
+    throw new RangeError(`Unknown player spawn preset "${level}".`);
+  }
+
+  const { x, y } = preset.spawn;
+  const player = {
+    x,
+    y,
+    width: settings.width,
+    height: settings.height,
+    collisionWidth: settings.collisionWidth,
+    collisionHeight: settings.collisionHeight,
+    maxSpeed: settings.maxSpeed,
+    acceleration: settings.acceleration,
+    deceleration: settings.deceleration,
+    velocity: { x: 0, y: 0 },
+    direction: { x: 0, y: -1 },
+    rotation: 0,
+    collisionBounds: {},
+  };
+
+  updatePlayerCollisionBounds(player);
+  return player;
+}
+
+export function createInitialState(config = GAME_CONFIG, level = "frozenPassage") {
   const {
     canvasWidth = 1280,
     canvasHeight = 720,
@@ -19,6 +50,7 @@ export function createInitialState(config = {}) {
     ions: [],
     rigs: [],
     icebergs: [],
+    player: createPlayerState(config, level),
     environmentTime: 0,
     snowParticles: Array.from({ length: snowParticleCount }, (_, index) => {
       const variation = ((index * 37) % 101) / 100;

@@ -19,6 +19,15 @@ function createLevelCameraPreset() {
   });
 }
 
+function createLevelPlayerPreset() {
+  return Object.freeze({
+    spawn: Object.freeze({
+      x: CANVAS_WIDTH / 2,
+      y: CANVAS_HEIGHT * 0.6,
+    }),
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -40,6 +49,33 @@ export const GAME_CONFIG = Object.freeze({
       calvingFrontier: createLevelCameraPreset(),
       pressureAbyss: createLevelCameraPreset(),
       theLastIce: createLevelCameraPreset(),
+    }),
+  }),
+  player: Object.freeze({
+    width: 78,
+    height: 64,
+    collisionWidth: 54,
+    collisionHeight: 40,
+    maxSpeed: 190,
+    acceleration: 720,
+    deceleration: 960,
+    playableChannel: Object.freeze([
+      Object.freeze([0.36, 0.465, 0.52]),
+      Object.freeze([0.4, 0.44, 0.55]),
+      Object.freeze([0.46, 0.425, 0.565]),
+      Object.freeze([0.52, 0.41, 0.57]),
+      Object.freeze([0.59, 0.405, 0.55]),
+      Object.freeze([0.68, 0.42, 0.53]),
+      Object.freeze([0.76, 0.39, 0.59]),
+      Object.freeze([0.86, 0.31, 0.69]),
+      Object.freeze([0.97, 0.23, 0.78]),
+    ]),
+    levels: Object.freeze({
+      frozenPassage: createLevelPlayerPreset(),
+      shiftingCurrents: createLevelPlayerPreset(),
+      calvingFrontier: createLevelPlayerPreset(),
+      pressureAbyss: createLevelPlayerPreset(),
+      theLastIce: createLevelPlayerPreset(),
     }),
   }),
   title: "Fjordbound",

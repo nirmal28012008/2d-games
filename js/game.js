@@ -1,4 +1,5 @@
 import { applyCameraTransform } from "./camera.js";
+import { renderPlayer } from "./player.js";
 
 function polygon(context, points, fillStyle) {
   context.beginPath();
@@ -418,6 +419,7 @@ export function render(context, state, config, scene, camera) {
   for (const floe of state.floatingIce) {
     drawFloatingIce(context, floe, state.environmentTime);
   }
+  renderPlayer(context, state.player);
   context.restore();
 
   // Snow stays screen-relative; future HUD rendering can follow this layer.
