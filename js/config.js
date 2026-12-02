@@ -73,6 +73,26 @@ function createIonSpawnPreset(points, overrides = {}) {
   });
 }
 
+function createMagneticInteractionPreset(overrides = {}) {
+  const {
+    magneticForceMultiplier = 50000,
+    maximumMagneticForce = 90,
+    minimumForceDistance = 12,
+    magneticInfluenceRadius = 72,
+    maximumIonVelocity = 96,
+    magneticDamping = 2.5,
+  } = overrides;
+
+  return Object.freeze({
+    magneticForceMultiplier,
+    maximumMagneticForce,
+    minimumForceDistance,
+    magneticInfluenceRadius,
+    maximumIonVelocity,
+    magneticDamping,
+  });
+}
+
 export const GAME_CONFIG = Object.freeze({
   canvasWidth: CANVAS_WIDTH,
   canvasHeight: CANVAS_HEIGHT,
@@ -168,6 +188,15 @@ export const GAME_CONFIG = Object.freeze({
         y: 1,
       }),
     ]),
+  }),
+  magneticInteraction: Object.freeze({
+    levels: Object.freeze({
+      frozenPassage: createMagneticInteractionPreset(),
+      shiftingCurrents: createMagneticInteractionPreset(),
+      calvingFrontier: createMagneticInteractionPreset(),
+      pressureAbyss: createMagneticInteractionPreset(),
+      theLastIce: createMagneticInteractionPreset(),
+    }),
   }),
   ionSpawning: Object.freeze({
     minimumRadius: 4,

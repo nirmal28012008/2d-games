@@ -1,17 +1,19 @@
 # Fjordbound
 
-Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, controllable quadrupole rig, magnetic poles, and ions moving through a winding channel. Ion-field interactions, pressure mechanics, and level progression are intentionally not implemented yet.
+Fjordbound is a single-screen HTML5 Canvas puzzle-survival game project with a responsive rendering loop, animated frozen-fjord environment, controllable quadrupole rig, magnetic poles, and ions moving through a winding channel. Magnetic poles now influence ion movement; pressure mechanics, iceberg mechanics, and level progression are intentionally not implemented yet.
 
 ## Project files
 
 - `index.html` provides the page shell, title, accessible canvas, and module entry point.
 - `style.css` styles the responsive game frame and dark fjord-inspired page.
-- `js/config.js` contains canvas, frame timing, environment, player, magnetic-field, ion-spawning, movement, path, and trail settings for each planned level.
+- `js/config.js` contains canvas, frame timing, environment, player, magnetic-field, ion-spawning, movement, path, trail, and magnetic-interaction settings for each planned level.
 - `js/camera.js` provides reusable camera creation, movement, zoom, bounds, smoothing, reset, and transform helpers.
 - `js/magnetic-fields.js` stores the four independent poles and provides activation, polarity, strength, and field-update functions.
 - `js/magnetic-field-renderer.js` draws the active pole fields and animated field lines separately from field-state calculations.
-- `js/ions.js` creates, spawns, moves, caps, and animates ions along a smooth, bounded path in the shared `state.ions` array.
-- `js/ion-renderer.js` draws the positive and negative ion glows, charge symbols, and motion trails.
+- `js/magnetic-interactions.js` calculates stable polarity-dependent forces from the active poles and records per-ion interaction diagnostics.
+- `js/magnetic-debug-renderer.js` displays force vectors, nearest poles, and force magnitudes while magnetic debug mode is enabled.
+- `js/ions.js` creates, spawns, moves, caps, and animates ions along a smooth, bounded path in the shared `state.ions` array, integrating magnetic acceleration with path-following movement.
+- `js/ion-renderer.js` draws the positive and negative ion glows, charge symbols, motion trails, and force-responsive highlights.
 - `js/hud.js` keeps the magnetic status and strength display in screen space, independent of the world camera.
 - `js/player.js` handles keyboard movement, channel collision bounds, and the rig, platform, mechanical arms, four poles, body, and indicator lights.
 - `js/state.js` creates the initial game state, player rig, snow, and floating ice.
@@ -30,6 +32,8 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 4. Press `Q`/`W`/`E`/`R` to switch the matching pole polarity. `W` also retains its existing move-forward behavior.
 5. Confirm the HUD updates polarity, activation state, and strength; active field visuals follow the moving rig. `setPoleStrength()` in `js/magnetic-fields.js` supports future strength tuning.
 6. Press `I` to spawn a test ion; automatic ions spawn every two seconds up to the configured per-level limit. Positive and negative ions alternate at the default balanced distribution and follow the winding fjord path.
-7. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
-8. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
-9. Open the browser developer tools Console and confirm there are no errors. Ion-field interactions, pressure, iceberg, and level-progression mechanics are not implemented yet.
+7. Activate poles and observe both ion types: North attracts negative ions and repels positive ions; South attracts positive ions and repels negative ions. Magnetic steering is capped and damped, and path-following still guides ions through the channel.
+8. Press `M` to toggle force debugging. Arrows show net force direction; each ion's label shows its nearest active pole, force magnitude, and distance. Press `M` again to hide the diagnostics.
+9. Watch for moving water highlights, fog, floating ice, and snowfall while moving.
+10. Resize the browser and confirm the canvas scales to the available width while preserving its 16:9 shape.
+11. Open the browser developer tools Console and confirm there are no errors. Pressure, iceberg, and level-progression mechanics are not implemented yet.

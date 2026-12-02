@@ -7,6 +7,7 @@ import {
   togglePolePolarity,
   updatePoleFields,
 } from "./magnetic-fields.js";
+import { calculateMagneticForces } from "./magnetic-interactions.js";
 import { createFieldHud, updateFieldHud } from "./hud.js";
 import {
   resolveIonSpawnSettings,
@@ -78,6 +79,11 @@ function handleKeyDown(event) {
     return;
   }
 
+  if (event.code === "KeyM") {
+    gameState.magneticDebugMode = !gameState.magneticDebugMode;
+    return;
+  }
+
   const activationPole = ACTIVATION_KEYS.get(event.code);
   if (activationPole) {
     activatePole(gameState.player.poles, activationPole);
@@ -135,12 +141,17 @@ function gameLoop(timestamp) {
     deltaTime,
     GAME_CONFIG.magneticFields,
   );
+  calculateMagneticForces(
+    gameState.ions,
+    gameState.player,
+    ionSpawnSettings,
+  );
   updateIonMovement(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
   updateIonSpawning(gameState, deltaTime, ionSpawnSettings);
   updateFieldHud(fieldHud, gameState.player.poles);
   updateCamera(camera, deltaTime);
-  render(context, gameState, GAME_CONFIG, scene, camera);
+  render(context, gameState, GAME_CONFIG, scene, camera, ionSpawnSettings);
   window.requestAnimationFrame(gameLoop);
 }
 

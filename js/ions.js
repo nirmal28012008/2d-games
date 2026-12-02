@@ -180,9 +180,14 @@ export function resolveIonSpawnSettings(config, level) {
   if (levelConfig.spawnPoints.length === 0) {
     throw new RangeError(`Ion-spawning preset "${level}" has no spawn points.`);
   }
+  const magneticConfig = config.magneticInteraction.levels[level];
+  if (!magneticConfig) {
+    throw new RangeError(`Unknown magnetic-interaction preset "${level}".`);
+  }
 
   const settings = {
     ...levelConfig,
+    ...magneticConfig,
     minimumRadius: ionConfig.minimumRadius,
     maximumRadius: ionConfig.maximumRadius,
     pulseSpeed: ionConfig.pulseSpeed,
@@ -190,6 +195,7 @@ export function resolveIonSpawnSettings(config, level) {
     canvasWidth: config.canvasWidth,
     canvasHeight: config.canvasHeight,
     playableChannel: config.player.playableChannel,
+    maximumPoleStrength: config.magneticFields.maximumStrength,
   };
   settings.path = createIonPath(settings);
   return settings;
@@ -213,6 +219,17 @@ export function createIon(x, y, charge, config) {
     y,
     vx: 0,
     vy: 0,
+    baseVelocity: { x: 0, y: 0 },
+    magneticVelocity: { x: 0, y: 0 },
+    magneticAcceleration: { x: 0, y: 0 },
+    magneticDirection: { x: 0, y: 0 },
+    magneticForceMagnitude: 0,
+    magneticEffect: 0,
+    inMagneticField: false,
+    nearestPoleId: null,
+    nearestPoleName: "None",
+    nearestPoleDistance: Infinity,
+    maximumSpeed: config.maximumIonVelocity,
     speed: clamp(
       config.baseSpeed * (1 + speedVariation),
       config.minimumSpeed,
@@ -288,6 +305,8 @@ export function spawnIon(state, config) {
   ion.direction.y = ion.pathTarget.tangentY;
   ion.vx = ion.direction.x * ion.speed;
   ion.vy = ion.direction.y * ion.speed;
+  ion.baseVelocity.x = ion.vx;
+  ion.baseVelocity.y = ion.vy;
   ion.rotation = Math.atan2(ion.vy, ion.vx);
   for (const sample of ion.trail) {
     sample.x = ion.x;
@@ -358,8 +377,27 @@ export function updateIonMovement(ions, deltaTime, config) {
     const desiredVelocityX = directionX * targetSpeed - directionY * drift;
     const desiredVelocityY = directionY * targetSpeed + directionX * drift;
     const steering = 1 - Math.exp(-config.pathFollowingStrength * deltaTime);
-    ion.vx += (desiredVelocityX - ion.vx) * steering;
-    ion.vy += (desiredVelocityY - ion.vy) * steering;
+    ion.baseVelocity.x += (desiredVelocityX - ion.baseVelocity.x) * steering;
+    ion.baseVelocity.y += (desiredVelocityY - ion.baseVelocity.y) * steering;
+
+    const magneticDamping = Math.exp(-config.magneticDamping * deltaTime);
+    ion.magneticVelocity.x = (
+      ion.magneticVelocity.x + ion.magneticAcceleration.x * deltaTime
+    ) * magneticDamping;
+    ion.magneticVelocity.y = (
+      ion.magneticVelocity.y + ion.magneticAcceleration.y * deltaTime
+    ) * magneticDamping;
+    ion.vx = ion.baseVelocity.x + ion.magneticVelocity.x;
+    ion.vy = ion.baseVelocity.y + ion.magneticVelocity.y;
+
+    const resultingSpeed = Math.hypot(ion.vx, ion.vy);
+    if (resultingSpeed > ion.maximumSpeed) {
+      const speedScale = ion.maximumSpeed / resultingSpeed;
+      ion.vx *= speedScale;
+      ion.vy *= speedScale;
+      ion.magneticVelocity.x = ion.vx - ion.baseVelocity.x;
+      ion.magneticVelocity.y = ion.vy - ion.baseVelocity.y;
+    }
 
     const nextX = ion.x + ion.vx * deltaTime;
     const nextY = ion.y + ion.vy * deltaTime;
@@ -368,9 +406,13 @@ export function updateIonMovement(ions, deltaTime, config) {
     constrainPointToChannel(ion, ion.radius, config);
     if (ion.x !== nextX) {
       ion.vx = 0;
+      ion.baseVelocity.x = 0;
+      ion.magneticVelocity.x = 0;
     }
     if (ion.y !== nextY) {
       ion.vy = 0;
+      ion.baseVelocity.y = 0;
+      ion.magneticVelocity.y = 0;
     }
 
     const velocity = Math.hypot(ion.vx, ion.vy);

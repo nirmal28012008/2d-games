@@ -15,8 +15,11 @@ export function drawIon(context, ion) {
     const newerIndex = (olderIndex + 1) % ion.trail.length;
     const older = ion.trail[olderIndex];
     const newer = ion.trail[newerIndex];
-    context.globalAlpha = (step + 1) / ion.trail.length * 0.38;
-    context.lineWidth = ion.radius * (0.3 - step / ion.trail.length * 0.2);
+    context.globalAlpha = (step + 1) / ion.trail.length
+      * (0.28 + ion.magneticEffect * 0.2);
+    context.lineWidth = ion.radius * (
+      0.3 - step / ion.trail.length * 0.2 + ion.magneticEffect * 0.08
+    );
     context.beginPath();
     context.moveTo(older.x, older.y);
     context.lineTo(newer.x, newer.y);
@@ -49,6 +52,16 @@ export function drawIon(context, ion) {
   context.arc(0, 0, coreRadius, 0, Math.PI * 2);
   context.fill();
 
+  if (ion.inMagneticField) {
+    context.globalAlpha = 0.2 + ion.magneticEffect * 0.4;
+    context.strokeStyle = "#d9fbff";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.arc(0, 0, coreRadius + 2 + ion.magneticEffect * 2, 0, Math.PI * 2);
+    context.stroke();
+  }
+
+  context.globalAlpha = 1;
   context.shadowBlur = 0;
   context.strokeStyle = "#f4fbff";
   context.lineWidth = Math.max(1, ion.radius * 0.18);

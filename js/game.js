@@ -1,5 +1,6 @@
 import { applyCameraTransform } from "./camera.js";
 import { drawIon } from "./ion-renderer.js";
+import { drawMagneticDebug } from "./magnetic-debug-renderer.js";
 import { drawRig } from "./player.js";
 
 function polygon(context, points, fillStyle) {
@@ -407,7 +408,14 @@ export function update(state, deltaTime, config) {
   }
 }
 
-export function render(context, state, config, scene, camera) {
+export function render(
+  context,
+  state,
+  config,
+  scene,
+  camera,
+  magneticConfig = config.magneticInteraction.levels.frozenPassage,
+) {
   const { canvasWidth: width, canvasHeight: height } = config;
   context.clearRect(0, 0, width, height);
   context.drawImage(scene.background, 0, 0, width, height);
@@ -424,6 +432,9 @@ export function render(context, state, config, scene, camera) {
     drawFloatingIce(context, floe, state.environmentTime);
   }
   drawRig(context, state.player, state.environmentTime, config.magneticFields);
+  if (state.magneticDebugMode) {
+    drawMagneticDebug(context, state.ions, magneticConfig);
+  }
   context.restore();
 
   // Snow stays screen-relative; the DOM HUD is outside the camera transform.

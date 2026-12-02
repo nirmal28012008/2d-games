@@ -54,6 +54,7 @@ export function createInitialState(config = GAME_CONFIG, level = "frozenPassage"
     maxPressure: 100,
     timeRemaining: 180,
     ions: [],
+    magneticDebugMode: false,
     ionSpawner: {
       elapsed: 0,
       chargeAccumulator: 0,
