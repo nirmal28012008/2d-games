@@ -75,9 +75,9 @@ const ACTIVATION_KEYS = new Map([
 
 const POLARITY_KEYS = new Map([
   ["KeyQ", "northwest"],
-  ["KeyW", "northeast"],
-  ["KeyE", "southwest"],
-  ["KeyR", "southeast"],
+  ["KeyE", "northeast"],
+  ["KeyR", "southwest"],
+  ["KeyT", "southeast"],
 ]);
 
 const FAILURE_MESSAGES = Object.freeze({
@@ -284,6 +284,19 @@ const transitionOverlay = document.querySelector("#level-transition");
 const transitionLevel = transitionOverlay
   ? transitionOverlay.querySelector("[data-transition-level]")
   : null;
+const pauseOverlay = document.querySelector("#pause-overlay");
+const pauseLevel = pauseOverlay
+  ? pauseOverlay.querySelector("[data-pause-level]")
+  : null;
+const pauseResumeButton = pauseOverlay
+  ? pauseOverlay.querySelector("[data-pause-resume]")
+  : null;
+const pauseRestartButton = pauseOverlay
+  ? pauseOverlay.querySelector("[data-pause-restart]")
+  : null;
+const pauseMenuButton = pauseOverlay
+  ? pauseOverlay.querySelector("[data-pause-menu]")
+  : null;
 if (
   !failureRestartButton
   || !failureLevelsButton
@@ -317,6 +330,11 @@ if (
   || !campaignResultsMenuButton
   || !transitionOverlay
   || !transitionLevel
+  || !pauseOverlay
+  || !pauseLevel
+  || !pauseResumeButton
+  || !pauseRestartButton
+  || !pauseMenuButton
 ) {
   throw new Error("Campaign and transition UI markup is incomplete.");
 }
@@ -353,12 +371,9 @@ function handleKeyDown(event) {
       return;
     }
     if (gameState.gamePaused) {
-      resumeGameTimer(gameState);
-      audioManager.resumeMusic();
+      resumeGameplay();
     } else {
-      pauseGameTimer(gameState);
-      audioManager.pauseMusic();
-      clearPressedKeys();
+      pauseGameplay();
     }
     return;
   }
@@ -537,6 +552,7 @@ function loadCampaignLevel(levelId) {
   campaignOverlay.setAttribute("aria-hidden", "true");
   campaignResultsOverlay.dataset.visible = "false";
   campaignResultsOverlay.setAttribute("aria-hidden", "true");
+  hidePauseOverlay();
   clearPressedKeys();
   updateInitialHud();
   campaignHud.toggle.focus();
@@ -573,6 +589,7 @@ function returnToMainMenu() {
   }
 
   clearPressedKeys();
+  hidePauseOverlay();
   hideCampaignOverlay();
   hideCampaignResults();
   failureOverlayDismissed = true;
@@ -642,6 +659,36 @@ function hideCampaignOverlay() {
 function hideCampaignResults() {
   campaignResultsOverlay.dataset.visible = "false";
   campaignResultsOverlay.setAttribute("aria-hidden", "true");
+}
+
+function showPauseOverlay() {
+  const activeLevel = campaign.getLevel(currentLevel);
+  pauseLevel.textContent = `LEVEL ${activeLevel.levelNumber} · ${activeLevel.name.toUpperCase()}`;
+  pauseOverlay.dataset.visible = "true";
+  pauseOverlay.setAttribute("aria-hidden", "false");
+  pauseResumeButton.focus();
+}
+
+function hidePauseOverlay() {
+  pauseOverlay.dataset.visible = "false";
+  pauseOverlay.setAttribute("aria-hidden", "true");
+}
+
+function pauseGameplay() {
+  if (!pauseGameTimer(gameState)) {
+    return;
+  }
+  audioManager.pauseMusic();
+  clearPressedKeys();
+  showPauseOverlay();
+}
+
+function resumeGameplay() {
+  if (!resumeGameTimer(gameState)) {
+    return;
+  }
+  hidePauseOverlay();
+  audioManager.resumeMusic();
 }
 
 function formatDuration(seconds) {
@@ -732,6 +779,7 @@ function beginLevelTransition(levelId) {
   }
   closeCampaignLevelList(false);
   clearPressedKeys();
+  hidePauseOverlay();
   hideCampaignOverlay();
   hideCampaignResults();
   failureOverlayDismissed = true;
@@ -752,6 +800,9 @@ function beginLevelTransition(levelId) {
 }
 
 function updateLevelTransition(deltaTime) {
+  if (!Number.isFinite(deltaTime) || deltaTime < 0) {
+    return;
+  }
   levelTransition.elapsed += deltaTime;
   const progress = Math.min(
     1,
@@ -845,6 +896,9 @@ replayCampaignButton.addEventListener("click", () => {
   beginLevelTransition(firstLevelId);
 });
 campaignResultsMenuButton.addEventListener("click", returnToMainMenu);
+pauseResumeButton.addEventListener("click", resumeGameplay);
+pauseRestartButton.addEventListener("click", handleRestartLevel);
+pauseMenuButton.addEventListener("click", returnToMainMenu);
 
 function resizeCanvas() {
   const nextPixelRatio = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.maxDevicePixelRatio);
@@ -872,7 +926,7 @@ function gameLoop(timestamp) {
 
   if (screenMode === "gameplay") {
     if (levelTransition.active) {
-      updateLevelTransition(elapsedTime);
+      updateLevelTransition(deltaTime);
     } else if (gameState.gameOver) {
       update(gameState, deltaTime, GAME_CONFIG);
       updatePressureFailure(gameState, deltaTime, pressureFailureSettings);

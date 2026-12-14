@@ -112,7 +112,7 @@
               <article class="manual-card">
                 <span class="manual-card__index">02</span>
                 <h3>Tune the poles</h3>
-                <p><kbd>1</kbd>–<kbd>4</kbd> activate poles. <kbd>Q</kbd>, <kbd>W</kbd>, <kbd>E</kbd>, <kbd>R</kbd> change polarity; <kbd>0</kbd> switches them all off.</p>
+                <p><kbd>1</kbd>–<kbd>4</kbd> activate poles. <kbd>Q</kbd>, <kbd>E</kbd>, <kbd>R</kbd>, <kbd>T</kbd> change polarity; <kbd>0</kbd> switches them all off.</p>
               </article>
               <article class="manual-card">
                 <span class="manual-card__index">03</span>
@@ -292,7 +292,7 @@
             </li>
           </ol>
           <p class="field-hud__instructions"><kbd>1</kbd> NW · <kbd>2</kbd> NE · <kbd>3</kbd> SW · <kbd>4</kbd> SE · <kbd>0</kbd> off</p>
-          <p class="field-hud__instructions">Polarity: <kbd>Q</kbd> NW · <kbd>W</kbd> NE · <kbd>E</kbd> SW · <kbd>R</kbd> SE</p>
+          <p class="field-hud__instructions">Polarity: <kbd>Q</kbd> NW · <kbd>E</kbd> NE · <kbd>R</kbd> SW · <kbd>T</kbd> SE</p>
           <p class="field-hud__instructions"><kbd>I</kbd> spawn ion · <kbd>B</kbd> iceberg · <kbd>M</kbd> force · <kbd>C</kbd> collision · <kbd>P</kbd> pressure debug · <kbd>Esc</kbd> pause</p>
         </aside>
         <aside class="pressure-hud" id="pressure-hud" data-pressure-state="stable" data-redline-state="NORMAL" aria-label="Central pressure monitoring">
@@ -526,6 +526,27 @@
             <div class="campaign-overlay__actions">
               <button type="button" data-replay-campaign>REPLAY CAMPAIGN</button>
               <button type="button" data-campaign-results-menu>RETURN TO MAIN MENU</button>
+            </div>
+          </div>
+        </div>
+        <div
+          class="pause-overlay"
+          id="pause-overlay"
+          data-visible="false"
+          aria-hidden="true"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pause-overlay-title"
+        >
+          <div class="pause-overlay__panel">
+            <p class="campaign-overlay__eyebrow">EXPEDITION PAUSED</p>
+            <h2 id="pause-overlay-title">GAME PAUSED</h2>
+            <p class="campaign-overlay__level" data-pause-level>LEVEL 1 · FROZEN PASSAGE</p>
+            <p>Simulation and mission timer are paused.</p>
+            <div class="campaign-overlay__actions">
+              <button type="button" data-pause-resume>RESUME</button>
+              <button type="button" data-pause-restart>RESTART LEVEL</button>
+              <button type="button" data-pause-menu>MAIN MENU</button>
             </div>
           </div>
         </div>

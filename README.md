@@ -60,7 +60,7 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 1. Start the page with Live Server and confirm the canvas shows the layered, snow-covered fjord and winding water channel.
 2. Use W/A/S/D or the arrow keys to move the rig. Diagonal speed is normalized, the rig accelerates and coasts to a stop, and it remains within the water route.
 3. Press `1`-`4` to activate the matching pole; active fields can be combined. Press `0` to deactivate all fields.
-4. Press `Q`/`W`/`E`/`R` to switch the matching pole polarity. `W` also retains its existing move-forward behavior.
+4. Press `Q`/`E`/`R`/`T` to switch the matching pole polarity without conflicting with `W`/`A`/`S`/`D` movement.
 5. Confirm the HUD updates polarity, activation state, and strength; active field visuals follow the moving rig. `setPoleStrength()` in `js/magnetic-fields.js` supports future strength tuning.
 6. Press `I` to spawn a test ion; automatic ions spawn every two seconds up to the configured per-level limit. Positive and negative ions alternate at the default balanced distribution and follow the winding fjord path.
 7. Activate poles and observe both ion types: North attracts negative ions and repels positive ions; South attracts positive ions and repels negative ions. Magnetic steering is capped and damped, and path-following still guides ions through the channel.
@@ -124,4 +124,4 @@ Open the project folder in VS Code, install or enable the Live Server extension 
 
 Scoring values are configured in `js/config.js`. Objective-specific rewards remain part of the existing mission configuration. Campaign results are retained in memory for the active page session and use each level's first successful completion.
 
-Campaign progress is kept for the current page session; refreshing the browser starts a new campaign.
+Campaign progress is persisted in `localStorage` across page reloads for the active browser profile.

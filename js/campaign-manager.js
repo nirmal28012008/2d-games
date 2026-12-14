@@ -1,5 +1,7 @@
 import { calculateCampaignResults } from "./results.js";
 
+const CAMPAIGN_STORAGE_KEY = "fjordbound.campaign.v1";
+
 const LEVEL_PRESET_GROUPS = Object.freeze([
   "camera",
   "player",
@@ -69,7 +71,38 @@ export function resolveCampaignLevelSettings(config, levelId) {
   });
 }
 
-export function createCampaignManager(config) {
+function resolveCampaignStorage(storage) {
+  if (storage !== undefined) {
+    return storage;
+  }
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function isValidVictoryResult(result, levelId) {
+  return Boolean(
+    result
+    && typeof result === "object"
+    && !Array.isArray(result)
+    && result.levelId === levelId
+    && result.outcome === "VICTORY"
+    && Number.isFinite(result.score)
+    && Number.isFinite(result.timeTaken)
+    && result.timeTaken >= 0
+    && Number.isFinite(result.totalIonsSpawned)
+    && result.totalIonsSpawned >= 0
+    && Number.isFinite(result.totalIonsFocused)
+    && result.totalIonsFocused >= 0
+    && Number.isFinite(result.totalIonsLost)
+    && result.totalIonsLost >= 0
+    && Number.isFinite(result.focusSuccessPercent),
+  );
+}
+
+export function createCampaignManager(config, storage) {
   const levelOrder = config.campaign.levelOrder;
   if (levelOrder.length !== 5 || new Set(levelOrder).size !== levelOrder.length) {
     throw new RangeError("Campaign configuration must contain five unique level IDs.");
@@ -91,12 +124,113 @@ export function createCampaignManager(config) {
   });
 
   const levelById = new Map(levels.map((level) => [level.id, level]));
+  const storageReference = resolveCampaignStorage(storage);
   const completedLevels = new Set();
   const completedLevelResults = new Map();
   const unlockedLevels = new Set([levelOrder[0]]);
   let currentLevelId = levelOrder[0];
   let campaignCompleted = false;
   let campaignResults = null;
+
+  function loadSavedProgress() {
+    if (!storageReference) {
+      return;
+    }
+    let raw = null;
+    try {
+      raw = storageReference.getItem(CAMPAIGN_STORAGE_KEY);
+    } catch {
+      return;
+    }
+    if (!raw) {
+      return;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return;
+    }
+
+    if (Array.isArray(parsed.unlockedLevels)) {
+      for (const levelId of parsed.unlockedLevels) {
+        if (typeof levelId === "string" && levelById.has(levelId)) {
+          unlockedLevels.add(levelId);
+        }
+      }
+    }
+
+    if (Array.isArray(parsed.completedLevels)) {
+      for (const levelId of parsed.completedLevels) {
+        if (typeof levelId === "string" && levelById.has(levelId)) {
+          completedLevels.add(levelId);
+          unlockedLevels.add(levelId);
+          const nextLevelId = levelOrder[levelOrder.indexOf(levelId) + 1];
+          if (nextLevelId) {
+            unlockedLevels.add(nextLevelId);
+          }
+        }
+      }
+    }
+
+    if (
+      parsed.completedLevelResults
+      && typeof parsed.completedLevelResults === "object"
+      && !Array.isArray(parsed.completedLevelResults)
+    ) {
+      for (const levelId of completedLevels) {
+        const savedResult = parsed.completedLevelResults[levelId];
+        if (isValidVictoryResult(savedResult, levelId)) {
+          completedLevelResults.set(levelId, Object.freeze({ ...savedResult }));
+        }
+      }
+    }
+
+    if (
+      typeof parsed.currentLevelId === "string"
+      && unlockedLevels.has(parsed.currentLevelId)
+    ) {
+      currentLevelId = parsed.currentLevelId;
+    } else {
+      currentLevelId = getContinueLevelId() || levelOrder[0];
+    }
+
+    campaignCompleted = completedLevels.size === levels.length;
+    if (campaignCompleted && completedLevelResults.size === levels.length) {
+      campaignResults = calculateCampaignResults(
+        Array.from(completedLevelResults.values()),
+        levelOrder,
+      );
+    }
+  }
+
+  function saveProgress() {
+    if (!storageReference) {
+      return;
+    }
+    try {
+      const serializedResults = {};
+      for (const [levelId, result] of completedLevelResults.entries()) {
+        serializedResults[levelId] = result;
+      }
+      storageReference.setItem(
+        CAMPAIGN_STORAGE_KEY,
+        JSON.stringify({
+          currentLevelId,
+          unlockedLevels: levelOrder.filter((id) => unlockedLevels.has(id)),
+          completedLevels: levelOrder.filter((id) => completedLevels.has(id)),
+          completedLevelResults: serializedResults,
+        }),
+      );
+    } catch {
+      // Ignore storage write errors (e.g. private browsing or quota limits).
+    }
+  }
+
+  loadSavedProgress();
 
   function getContinueLevelId() {
     if (campaignCompleted) {
@@ -158,6 +292,7 @@ export function createCampaignManager(config) {
         return false;
       }
       currentLevelId = levelId;
+      saveProgress();
       return true;
     },
     completeCurrentLevel(levelId = currentLevelId, levelResult = null) {
@@ -189,6 +324,7 @@ export function createCampaignManager(config) {
           levelOrder,
         );
       }
+      saveProgress();
       return {
         completedLevelId: levelId,
         nextLevelId: getContinueLevelId(),
@@ -205,6 +341,7 @@ export function createCampaignManager(config) {
       currentLevelId = levelOrder[0];
       campaignCompleted = false;
       campaignResults = null;
+      saveProgress();
       return currentLevelId;
     },
   };

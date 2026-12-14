@@ -1714,7 +1714,8 @@ canvas {
 }
 
 .campaign-overlay,
-.campaign-results-overlay {
+.campaign-results-overlay,
+.pause-overlay {
   position: fixed;
   z-index: 21;
   inset: 0;
@@ -1732,14 +1733,16 @@ canvas {
 }
 
 .campaign-overlay[data-visible="true"],
-.campaign-results-overlay[data-visible="true"] {
+.campaign-results-overlay[data-visible="true"],
+.pause-overlay[data-visible="true"] {
   opacity: 1;
   pointer-events: auto;
   visibility: visible;
   transition: opacity 360ms ease;
 }
 
-.campaign-overlay__panel {
+.campaign-overlay__panel,
+.pause-overlay__panel {
   width: min(100%, 640px);
   max-height: calc(100vh - 40px);
   max-height: calc(100dvh - 40px);
@@ -1763,7 +1766,8 @@ canvas {
   letter-spacing: 0.18em;
 }
 
-.campaign-overlay__panel h2 {
+.campaign-overlay__panel h2,
+.pause-overlay__panel h2 {
   margin: 0;
   color: #e9f8f5;
   font-size: clamp(1.2rem, 3.4vw, 1.8rem);
@@ -1771,7 +1775,8 @@ canvas {
   line-height: 1.2;
 }
 
-.campaign-overlay__panel > p:not(.campaign-overlay__eyebrow) {
+.campaign-overlay__panel > p:not(.campaign-overlay__eyebrow),
+.pause-overlay__panel > p:not(.campaign-overlay__eyebrow) {
   margin: 12px 0 0;
   color: #b2cdd1;
   font-size: 0.88rem;
@@ -1920,7 +1925,8 @@ canvas {
 
 @media (prefers-reduced-motion: reduce) {
   .campaign-overlay,
-  .campaign-results-overlay {
+  .campaign-results-overlay,
+  .pause-overlay {
     transition-duration: 1ms;
   }
 
