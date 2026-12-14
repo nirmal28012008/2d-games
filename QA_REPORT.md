@@ -36,7 +36,18 @@
 
 ---
 
-## 3. Tests Actually Performed & Results
+## 3. Files Modified & Created
+
+- **Modified:** `js/main.js` (remapped polarity keys to `Q`/`E`/`R`/`T`, clamped `updateLevelTransition(deltaTime)`, wired `#pause-overlay` controls).
+- **Modified:** `index.html` (updated How to Play and Field HUD polarity labels, added `#pause-overlay` modal).
+- **Modified:** `style.css` (styled `.pause-overlay` and `.pause-overlay__panel` matching existing modals).
+- **Modified:** `js/campaign-manager.js` (added validated `localStorage` persistence under `fjordbound.campaign.v1`).
+- **Modified:** `README.md` (updated polarity controls and campaign persistence notes).
+- **Created:** `QA_REPORT.md` (this report).
+
+---
+
+## 4. Checks Actually Performed & Results
 
 | Check | Method | Result |
 | --- | --- | --- |
@@ -45,7 +56,7 @@
 
 ---
 
-## 4. Tests That Could Not Be Performed
+## 5. Tests Not Performed
 
 The following runtime tests **could not be executed** in this environment because `chrome_devtools` browser automation tools and local `node`/`python` runtimes are unavailable:
 - Live browser launch and DevTools Console error inspection.
@@ -55,7 +66,7 @@ The following runtime tests **could not be executed** in this environment becaus
 
 ---
 
-## 5. Remaining Phase 24 Issues & Next Steps
+## 6. Remaining Phase 24 Tasks
 
 - **Live Browser QA:** Serve the project via VS Code Live Server (or another local HTTP server) and run the full DevTools Console + playthrough checklist across all 5 levels.
 - **Difficulty & Pacing Balancing:** After live playtesting, tune ion spawn intervals, capture radii, pressure rise/recovery rates, iceberg frequencies, and mission timers in `js/config.js` as needed.
