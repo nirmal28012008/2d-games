@@ -144,10 +144,15 @@ export function updateMissionHud(hud, state) {
         throw new RangeError(`Unknown mission objective type "${objective.type}".`);
     }
 
-    const completionText = objective.completed ? "COMPLETE" : "IN PROGRESS";
+    const completionText = objective.failed
+      ? "FAILED"
+      : objective.completed
+        ? "COMPLETE"
+        : "IN PROGRESS";
     setText(elements.state, completionText);
     setText(elements.value, valueText);
     elements.item.classList.toggle("is-complete", objective.completed);
+    elements.item.classList.toggle("is-failed", Boolean(objective.failed));
     elements.track.setAttribute("aria-valuemax", String(objective.target));
     elements.track.setAttribute(
       "aria-valuenow",

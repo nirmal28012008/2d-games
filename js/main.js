@@ -91,6 +91,11 @@ const FAILURE_MESSAGES = Object.freeze({
     reason: "MISSION TIMER EXPIRED",
     message: "The mission timer reached zero before the objectives were complete.",
   }),
+  PRESSURE_LIMIT: Object.freeze({
+    eyebrow: "MISSION FAILURE",
+    reason: "PRESSURE LIMIT EXCEEDED",
+    message: "Peak central pressure exceeded the mission safety limit.",
+  }),
 });
 
 const canvas = document.querySelector("#game-canvas");
@@ -939,6 +944,9 @@ function gameLoop(timestamp) {
       if (timerUpdate.expired) {
         clearPressedKeys();
         updateMissionProgress(gameState, energyTube);
+        if (gameState.gameOver) {
+          clearPressedKeys();
+        }
       } else {
         update(gameState, deltaTime, GAME_CONFIG);
         if (updateIcebergs(gameState, deltaTime, icebergSettings)) {
@@ -1004,6 +1012,9 @@ function gameLoop(timestamp) {
           clearPressedKeys();
         }
         updateMissionProgress(gameState, energyTube);
+        if (gameState.gameOver) {
+          clearPressedKeys();
+        }
         // Record tube exits before visual cleanup removes completed ions.
         updateIonVisuals(gameState.ions, deltaTime, ionSpawnSettings);
         if (!gameState.gameOver && !gameState.gameWon) {

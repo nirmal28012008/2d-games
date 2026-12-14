@@ -198,6 +198,7 @@ export function createMissionManager(state, config, level) {
       ...objective,
       currentProgress: 0,
       completed: false,
+      failed: false,
     };
   });
 
@@ -368,7 +369,21 @@ export function updateMissionProgress(state, tube) {
       }
     } else if (!isEndConditionSatisfied(objective, mission, state)) {
       endConditionsComplete = false;
+      if (objective.type === "pressure-limit") {
+        objective.failed = true;
+        if (objective.mandatory !== false && !state.gameOver) {
+          state.gameOver = true;
+          state.gameOverReason = "PRESSURE_LIMIT";
+          state.failureSequenceElapsed = 0;
+          mission.timerStarted = false;
+          mission.status = "FAILED";
+        }
+      }
     }
+  }
+
+  if (state.gameOver) {
+    return false;
   }
 
   if (

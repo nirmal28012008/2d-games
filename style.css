@@ -1404,6 +1404,15 @@ canvas {
   background: linear-gradient(90deg, #3fae91, #8de0b4);
 }
 
+.mission-hud__objective.is-failed .mission-hud__objective-title,
+.mission-hud__objective.is-failed .mission-hud__objective-state {
+  color: #ff9a9a;
+}
+
+.mission-hud__objective.is-failed .mission-hud__progress-fill {
+  background: linear-gradient(90deg, #b84242, #ff7e7e);
+}
+
 .pressure-hud__header,
 .pressure-hud__reading {
   display: flex;

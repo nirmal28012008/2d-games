@@ -1,7 +1,7 @@
 # Fjordbound — Phase 24 QA Report
 
 **Date:** 2026-12-14  
-**Scope:** Phase 24 Batch 1 (Priority Bug Fixes) & Batch 2 (QA Audit & Verification)
+**Scope:** Phase 24 Batch 1 (Priority Bug Fixes), Batch 2 (QA Audit), & Batch 3 (Mission Logic & Difficulty Audit)
 
 ---
 
@@ -39,6 +39,7 @@
 | ES module import integrity | PowerShell scan of all relative `./` imports across 33 files in `js/*.js` | **PASS** (`IMPORTS_MISSING=0`) |
 | Required DOM element IDs | PowerShell check of 14 required IDs in `index.html` (including `pause-overlay`) | **PASS** (`IDS_MISSING=0`) |
 | Pause overlay data attributes | PowerShell check for `data-pause-level`, `data-pause-resume`, `data-pause-restart`, `data-pause-menu` | **PASS** (`PAUSE_ATTRS_MISSING=0`) |
+| `pressure-limit` failure wiring | PowerShell check of `PRESSURE_LIMIT` in `js/missions.js` + `js/main.js` and `objective.failed` in `js/mission-hud.js` | **PASS** (`PRESSURE_LIMIT_WIRED=True`) |
 
 ---
 
@@ -50,8 +51,19 @@
 3. **Missing Pause Overlay (`index.html`, `style.css`, `js/main.js`)** — `Esc` paused gameplay without showing a pause modal or Resume / Restart Level / Main Menu buttons.
 4. **Non-Persistent Campaign Progress (`js/campaign-manager.js`, `README.md`)** — Campaign unlocks and completions were lost on page refresh.
 
-### Discovered in Batch 2 Code Audit (Unfixed / Pending Live Verification)
-5. **`pressure-limit` Objective Soft-Lock UX (`js/missions.js`, `js/mission-hud.js`)** — Once `maxPressureReached` reaches or exceeds a level's `pressure-limit` target (e.g., 70% on Level 1), `isEndConditionSatisfied()` returns `false` permanently for that attempt, yet `mission-hud.js` continues showing `IN PROGRESS` instead of `FAILED` / `BREACHED` (and the level does not fail until the timer expires).
+### Fixed in Batch 3
+5. **`pressure-limit` Objective Soft-Lock (`js/missions.js`, `js/mission-hud.js`, `js/main.js`, `style.css`)**
+   - **Root Cause:** `createMissionManager()` lacked a `failed` flag on objectives, and `updateMissionProgress()` only checked `isEndConditionSatisfied()` for `pressure-limit` (`maxPressureReached / maxPressure * 100 < target`) without failing the objective or ending the mission when `maxPressureReached` reached `target`. Because `maxPressureReached` is monotonically non-decreasing, the level became unwinnable while the HUD still showed `IN PROGRESS` until the timer expired.
+   - **Exact Fix:** Initialized `failed: false` on objectives in `js/missions.js`; when a mandatory `pressure-limit` objective is breached in `updateMissionProgress()`, it now marks `objective.failed = true`, sets `state.gameOver = true`, `state.gameOverReason = "PRESSURE_LIMIT"`, `mission.timerStarted = false`, and `mission.status = "FAILED"`, and returns `false` immediately so victory and duplicate failure triggers cannot fire. Added `PRESSURE_LIMIT` messaging to `FAILURE_MESSAGES` and `clearPressedKeys()` on `gameOver` in `js/main.js`, updated `js/mission-hud.js` to display `FAILED` with `.is-failed`, and styled `.mission-hud__objective.is-failed` in `style.css`.
+
+### Other Mission Logic & Difficulty Audit Findings (Batch 3)
+- **Mission Logic Across Levels 1–5:** Verified all objective types (`count`, `deadline`, `pressure-limit`, `route-usable`) and metrics (`focusedIons`, `tubeNavigations`, `icebergObstructions`, `clearedTubeSections`) across all 5 levels in `js/config.js` against `js/missions.js`. No other impossible or contradictory objective states were found.
+- **Difficulty & Pacing Progression (Provisional Static Audit — Not Playtested):**
+  - *Level 1 (`frozenPassage`, Beginner, 180s):* 10 focused ions, <70% pressure, small icebergs only (`13–15s`), generous `captureRadius: 175`. Well-suited as a tutorial.
+  - *Level 2 (`shiftingCurrents`, Easy–Medium, 200s):* 20 focused ions, <75% pressure, 1 full tube navigation, medium/occasional large icebergs (`10–13s`), `captureRadius: 150`.
+  - *Level 3 (`calvingFrontier`, Medium, 210s):* 25 focused ions, 1 iceberg obstruction, <80% pressure, `captureRadius: 125`, `8–11s` icebergs.
+  - *Level 4 (`pressureAbyss`, Hard, 240s):* 30 focused ions, <95% pressure (intentionally above 90% critical warning), clear 2 obstructed sections, maintain usable route, `captureRadius: 105`.
+  - *Level 5 (`theLastIce`, Expert, 270s):* 40 focused ions, <90% pressure, maintain usable route, `captureRadius: 90`, `tube.width: 30`, `1.25s` ion spawn interval. Steep Expert jump; left unchanged pending live playtesting so no unverified balance changes are introduced.
 
 ---
 
@@ -78,7 +90,6 @@
 
 ## 7. Remaining Phase 24 Tasks
 
-- Execute the live browser QA checklist above and record actual `PASS`/`FAIL` results.
-- Decide and fix the `pressure-limit` objective breach UX in `js/missions.js` / `js/mission-hud.js`.
+- Execute the live browser QA checklist above (including verifying `PRESSURE_LIMIT` failure overlay and `FAILED` objective state) and record actual `PASS`/`FAIL` results.
 - Tune difficulty and pacing across Levels 1–5 in `js/config.js` based on live playtesting.
 - Keep **Phase 25** paused until Phase 24 is signed off.
