@@ -44,6 +44,21 @@ Fjordbound is an HTML5 Canvas puzzle-survival game with a responsive rendering l
 
 Open the project folder in VS Code, install or enable the Live Server extension if needed, then right-click `index.html` and choose **Open with Live Server**. The project uses native JavaScript modules, so it should be served over HTTP rather than opened directly as a `file://` URL.
 
+## Controls
+
+- `W` / `A` / `S` / `D` or Arrow keys: Move the quadrupole rig through the fjord channel.
+- `1`–`4`: Activate North-West, North-East, South-West, and South-East magnetic poles (`0` deactivates all poles).
+- `Q` / `E` / `R` / `T`: Toggle North-West, North-East, South-West, and South-East pole polarity.
+- `Esc`: Pause/resume gameplay (opens the pause overlay with Resume, Restart Level, and Main Menu).
+- `I` / `B`: Spawn a test ion or iceberg.
+- `M` / `C` / `P`: Toggle magnetic-force, collision, and central-pressure debug overlays.
+
+## Known limitations
+
+- Must be served over HTTP (`index.html` uses native ES modules).
+- Audio starts after the first user click or key press due to browser autoplay policies.
+- Live browser QA across all five campaign levels should be completed using the checklist in `QA_REPORT.md`.
+
 ## Verify the main menu and preferences
 
 1. Load the page and confirm the animated fjord menu appears before gameplay.

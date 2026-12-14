@@ -1,7 +1,7 @@
 # Fjordbound — Phase 24 QA Report
 
 **Date:** 2026-12-14  
-**Scope:** Phase 24 Batch 1 (Priority Bug Fixes), Batch 2 (QA Audit), & Batch 3 (Mission Logic & Difficulty Audit)
+**Scope:** Phase 24 (QA, Bug Fixes, Mission Logic, Balancing Audit) & Phase 25 (Final Polish & Release Readiness)
 
 ---
 
@@ -56,6 +56,11 @@
    - **Root Cause:** `createMissionManager()` lacked a `failed` flag on objectives, and `updateMissionProgress()` only checked `isEndConditionSatisfied()` for `pressure-limit` (`maxPressureReached / maxPressure * 100 < target`) without failing the objective or ending the mission when `maxPressureReached` reached `target`. Because `maxPressureReached` is monotonically non-decreasing, the level became unwinnable while the HUD still showed `IN PROGRESS` until the timer expired.
    - **Exact Fix:** Initialized `failed: false` on objectives in `js/missions.js`; when a mandatory `pressure-limit` objective is breached in `updateMissionProgress()`, it now marks `objective.failed = true`, sets `state.gameOver = true`, `state.gameOverReason = "PRESSURE_LIMIT"`, `mission.timerStarted = false`, and `mission.status = "FAILED"`, and returns `false` immediately so victory and duplicate failure triggers cannot fire. Added `PRESSURE_LIMIT` messaging to `FAILURE_MESSAGES` and `clearPressedKeys()` on `gameOver` in `js/main.js`, updated `js/mission-hud.js` to display `FAILED` with `.is-failed`, and styled `.mission-hud__objective.is-failed` in `style.css`.
 
+### Fixed in Phase 25 (Performance & Polish)
+6. **Per-Frame DOM Churn on Game Over (`js/main.js`)**
+   - `updateFailureOverlay()` previously formatted score and updated 10 DOM nodes on every `requestAnimationFrame` while `gameState.gameOver` was true. Added `failureOverlayPopulated` so failure statistics are written once per failure, and focused `failureRestartButton` when the overlay becomes visible.
+7. **Release Documentation (`README.md`, `QA_REPORT.md`)**
+   - Added Controls, Known Limitations, and updated persistence/QA details for release.
 ### Other Mission Logic & Difficulty Audit Findings (Batch 3)
 - **Mission Logic Across Levels 1–5:** Verified all objective types (`count`, `deadline`, `pressure-limit`, `route-usable`) and metrics (`focusedIons`, `tubeNavigations`, `icebergObstructions`, `clearedTubeSections`) across all 5 levels in `js/config.js` against `js/missions.js`. No other impossible or contradictory objective states were found.
 - **Difficulty & Pacing Progression (Provisional Static Audit — Not Playtested):**

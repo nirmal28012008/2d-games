@@ -345,6 +345,7 @@ if (
 }
 let campaignCompletionHandled = false;
 let failureOverlayDismissed = false;
+let failureOverlayPopulated = false;
 let campaignMenuOwnsPause = false;
 let lastGameOverReason = "";
 const audioObstructedSegments = new Set();
@@ -551,6 +552,7 @@ function loadCampaignLevel(levelId) {
   missionHud = createMissionHud(missionHudRoot, gameState.mission);
   campaignCompletionHandled = false;
   failureOverlayDismissed = false;
+  failureOverlayPopulated = false;
   failureOverlay.dataset.visible = "false";
   failureOverlay.setAttribute("aria-hidden", "true");
   campaignOverlay.dataset.visible = "false";
@@ -847,29 +849,24 @@ function updateFailureOverlay() {
   if (!gameState.gameOver) {
     return;
   }
-  const failureMessages = FAILURE_MESSAGES[gameState.gameOverReason]
-    || FAILURE_MESSAGES.PRESSURE;
-  const result = getLevelResults();
-  if (failureEyebrow.textContent !== failureMessages.eyebrow) {
+  if (!failureOverlayPopulated) {
+    const failureMessages = FAILURE_MESSAGES[gameState.gameOverReason]
+      || FAILURE_MESSAGES.PRESSURE;
+    const result = getLevelResults();
     failureEyebrow.textContent = failureMessages.eyebrow;
-  }
-  if (failureTitle.textContent !== "MISSION FAILED") {
     failureTitle.textContent = "MISSION FAILED";
-  }
-  if (failureReason.textContent !== failureMessages.reason) {
     failureReason.textContent = failureMessages.reason;
-  }
-  if (failureMessage.textContent !== failureMessages.message) {
     failureMessage.textContent = failureMessages.message;
+    fillResultStats(failureStats, {
+      score: formatScore(result.score),
+      spawned: String(result.totalIonsSpawned),
+      focused: String(result.totalIonsFocused),
+      lost: String(result.totalIonsLost),
+      pressure: `${result.maximumPressureReached.toFixed(1)} / ${gameState.maxPressure}`,
+      survived: formatDuration(result.timeTaken),
+    });
+    failureOverlayPopulated = true;
   }
-  fillResultStats(failureStats, {
-    score: formatScore(result.score),
-    spawned: String(result.totalIonsSpawned),
-    focused: String(result.totalIonsFocused),
-    lost: String(result.totalIonsLost),
-    pressure: `${result.maximumPressureReached.toFixed(1)} / ${gameState.maxPressure}`,
-    survived: formatDuration(result.timeTaken),
-  });
   const visible = gameState.gameOver
     && !failureOverlayDismissed
     && gameState.failureSequenceElapsed >= pressureFailureSettings.failureMessageDelay;
@@ -877,6 +874,9 @@ function updateFailureOverlay() {
   if (failureOverlay.dataset.visible !== visibleValue) {
     failureOverlay.dataset.visible = visibleValue;
     failureOverlay.setAttribute("aria-hidden", String(!visible));
+    if (visible) {
+      failureRestartButton.focus();
+    }
   }
 }
 
