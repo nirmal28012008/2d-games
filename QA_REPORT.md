@@ -1,73 +1,84 @@
 # Fjordbound — Phase 24 QA Report
 
 **Date:** 2026-12-14  
-**Scope:** Phase 24 Batch 1 (Priority Bug Fixes & Initial Verification)
+**Scope:** Phase 24 Batch 1 (Priority Bug Fixes) & Batch 2 (QA Audit & Verification)
 
 ---
 
-## 1. Bugs Discovered
+## 1. Testing Environment
 
-1. **`KeyW` Control Conflict (`js/main.js`, `js/player.js`, `index.html`, `README.md`)**
-   - `KeyW` was bound to upward rig movement in `js/player.js` and simultaneously bound to toggling North-East pole polarity in `js/main.js`. Moving upward unintentionally flipped the North-East pole polarity on every press.
-2. **Uncapped Delta-Time in Level Transitions (`js/main.js`)**
-   - `gameLoop()` passed raw `elapsedTime` instead of clamped `deltaTime` to `updateLevelTransition()`, allowing large frame gaps (e.g., tab switching) to skip transition phases abruptly.
-3. **Missing Pause Overlay (`index.html`, `style.css`, `js/main.js`)**
-   - Pressing `Escape` paused the simulation, timer, and music, but only updated the mission HUD status text (`PAUSED`) without displaying a dedicated pause screen or Resume / Restart Level / Main Menu controls.
-4. **Non-Persistent Campaign Progress (`js/campaign-manager.js`, `README.md`)**
-   - Unlocked levels, completed levels, and first-completion campaign results were stored only in memory and lost on browser refresh, unlike player settings in `js/settings.js`.
+- **OS:** Windows
+- **Repository Branch:** `main` (Batch 1 commits `e0d9191`, `7e6ac30`)
+- **Browser Automation / Runtimes:** `chrome_devtools` MCP server tools are unavailable in this environment, and `node` / `python` runtimes are not installed/accessible.
+- **Implication:** Live browser execution, DevTools Console inspection, and interactive playthroughs could **not** be performed in this session. All live browser test items are honestly marked `NOT TESTED` below.
 
 ---
 
-## 2. Bugs Fixed
+## 2. Batch 2 Test Results Table
 
-1. **Resolved `KeyW` Conflict (`Q` / `E` / `R` / `T` Polarity Mapping)**
-   - Updated `POLARITY_KEYS` in `js/main.js` to `KeyQ` (NW), `KeyE` (NE), `KeyR` (SW), and `KeyT` (SE), preserving `WASD` + Arrow keys for movement.
-   - Updated the How to Play manual and Field HUD control labels in `index.html`, plus the verification instructions in `README.md`.
-2. **Clamped Level Transition Delta-Time**
-   - Updated `gameLoop()` in `js/main.js` to pass clamped `deltaTime` to `updateLevelTransition(deltaTime)` and added a finite, non-negative guard inside `updateLevelTransition()`.
-3. **Added Dedicated Pause Overlay**
-   - Added `#pause-overlay` with `RESUME`, `RESTART LEVEL`, and `MAIN MENU` buttons in `index.html`.
-   - Styled `.pause-overlay` and `.pause-overlay__panel` in `style.css` to match existing overlays and `prefers-reduced-motion` rules.
-   - Wired `pauseGameplay()`, `resumeGameplay()`, `showPauseOverlay()`, and `hidePauseOverlay()` in `js/main.js` with single-registration button listeners, keeping simulation and timer frozen while paused and hiding the overlay on level load, restart, transition, or return to main menu.
-4. **Added `localStorage` Campaign Persistence**
-   - Updated `createCampaignManager(config, storage)` in `js/campaign-manager.js` to persist `currentLevelId`, `unlockedLevels`, `completedLevels`, and `completedLevelResults` under `fjordbound.campaign.v1`.
-   - Added validation for missing, malformed, or out-of-range saved data so invalid entries fall back safely without breaking campaign state.
-   - Updated `README.md` to reflect `localStorage` persistence.
-
----
-
-## 3. Files Modified & Created
-
-- **Modified:** `js/main.js` (remapped polarity keys to `Q`/`E`/`R`/`T`, clamped `updateLevelTransition(deltaTime)`, wired `#pause-overlay` controls).
-- **Modified:** `index.html` (updated How to Play and Field HUD polarity labels, added `#pause-overlay` modal).
-- **Modified:** `style.css` (styled `.pause-overlay` and `.pause-overlay__panel` matching existing modals).
-- **Modified:** `js/campaign-manager.js` (added validated `localStorage` persistence under `fjordbound.campaign.v1`).
-- **Modified:** `README.md` (updated polarity controls and campaign persistence notes).
-- **Created:** `QA_REPORT.md` (this report).
+| Feature | Result | Details |
+|---|---|---|
+| Main Menu | NOT TESTED | Live browser interaction unavailable; HTML/JS wiring verified statically (`index.html`, `js/menu.js`). |
+| Controls | NOT TESTED | Live keyboard testing unavailable; `Q`/`E`/`R`/`T` polarity remapping and `WASD`/Arrow movement verified in `js/main.js` and `js/player.js`. |
+| Pause System | NOT TESTED | Live `Esc` and button testing unavailable; `#pause-overlay`, `pauseGameplay()`, `resumeGameplay()`, and timer/audio pause calls verified in `index.html`, `style.css`, and `js/main.js`. |
+| Persistence | NOT TESTED | Live browser reload testing unavailable; `localStorage` (`fjordbound.campaign.v1`) read/write/validation verified in `js/campaign-manager.js`. |
+| Level 1 | NOT TESTED | `frozenPassage` preset and mission objectives verified in `js/config.js`; live playthrough pending. |
+| Level 2 | NOT TESTED | `shiftingCurrents` preset and mission objectives verified in `js/config.js`; live playthrough pending. |
+| Level 3 | NOT TESTED | `calvingFrontier` preset and mission objectives verified in `js/config.js`; live playthrough pending. |
+| Level 4 | NOT TESTED | `pressureAbyss` preset and mission objectives verified in `js/config.js`; live playthrough pending. |
+| Level 5 | NOT TESTED | `theLastIce` preset and mission objectives verified in `js/config.js`; live playthrough pending. |
+| Audio | NOT TESTED | Web Audio playback and volume sliders could not be tested without a live browser (`js/audio-manager.js`). |
+| Performance | NOT TESTED | FPS, resize behavior, and memory stability could not be measured without a live browser. |
 
 ---
 
-## 4. Checks Actually Performed & Results
+## 3. Static Checks Actually Performed
 
 | Check | Method | Result |
-| --- | --- | --- |
-| ES module import integrity | PowerShell scan of all relative `./` imports across 33 files in `js/*.js` | **Passed** (`ALL_IMPORTS_VALID (33 modules checked)`) |
-| Required DOM element IDs | PowerShell check of 14 required IDs in `index.html` (including `pause-overlay`) | **Passed** (`ALL_HTML_IDS_PRESENT (14 checked)`) |
+|---|---|---|
+| ES module import integrity | PowerShell scan of all relative `./` imports across 33 files in `js/*.js` | **PASS** (`IMPORTS_MISSING=0`) |
+| Required DOM element IDs | PowerShell check of 14 required IDs in `index.html` (including `pause-overlay`) | **PASS** (`IDS_MISSING=0`) |
+| Pause overlay data attributes | PowerShell check for `data-pause-level`, `data-pause-resume`, `data-pause-restart`, `data-pause-menu` | **PASS** (`PAUSE_ATTRS_MISSING=0`) |
 
 ---
 
-## 5. Tests Not Performed
+## 4. Bugs Discovered
 
-The following runtime tests **could not be executed** in this environment because `chrome_devtools` browser automation tools and local `node`/`python` runtimes are unavailable:
-- Live browser launch and DevTools Console error inspection.
-- Interactive verification of Main Menu, Level Selection, Settings, Credits, and How to Play.
-- Live gameplay playthroughs across all 5 levels (`frozenPassage`, `shiftingCurrents`, `calvingFrontier`, `pressureAbyss`, `theLastIce`).
-- Runtime verification of `Q`/`E`/`R`/`T` polarity controls, `WASD` movement, `Esc` pause overlay, `localStorage` persistence across page reload, victory/game-over overlays, audio playback, and level transitions.
+### Fixed in Batch 1
+1. **`KeyW` Control Conflict (`js/main.js`, `js/player.js`, `index.html`, `README.md`)** — `KeyW` triggered both upward movement and NE polarity toggle.
+2. **Uncapped Delta-Time in Level Transitions (`js/main.js`)** — `updateLevelTransition()` received raw `elapsedTime` instead of clamped `deltaTime`.
+3. **Missing Pause Overlay (`index.html`, `style.css`, `js/main.js`)** — `Esc` paused gameplay without showing a pause modal or Resume / Restart Level / Main Menu buttons.
+4. **Non-Persistent Campaign Progress (`js/campaign-manager.js`, `README.md`)** — Campaign unlocks and completions were lost on page refresh.
+
+### Discovered in Batch 2 Code Audit (Unfixed / Pending Live Verification)
+5. **`pressure-limit` Objective Soft-Lock UX (`js/missions.js`, `js/mission-hud.js`)** — Once `maxPressureReached` reaches or exceeds a level's `pressure-limit` target (e.g., 70% on Level 1), `isEndConditionSatisfied()` returns `false` permanently for that attempt, yet `mission-hud.js` continues showing `IN PROGRESS` instead of `FAILED` / `BREACHED` (and the level does not fail until the timer expires).
 
 ---
 
-## 6. Remaining Phase 24 Tasks
+## 5. Fixes Applied (Batch 1)
 
-- **Live Browser QA:** Serve the project via VS Code Live Server (or another local HTTP server) and run the full DevTools Console + playthrough checklist across all 5 levels.
-- **Difficulty & Pacing Balancing:** After live playtesting, tune ion spawn intervals, capture radii, pressure rise/recovery rates, iceberg frequencies, and mission timers in `js/config.js` as needed.
-- **Phase 25 Readiness:** Do **not** begin Phase 25 until live browser QA and difficulty balancing are completed and recorded in this report.
+- **Polarity Remapping:** Updated `POLARITY_KEYS` in `js/main.js` to `KeyQ` (NW), `KeyE` (NE), `KeyR` (SW), and `KeyT` (SE); updated `index.html` and `README.md`.
+- **Delta-Time Clamping:** Updated `gameLoop()` in `js/main.js` to pass clamped `deltaTime` to `updateLevelTransition(deltaTime)`.
+- **Pause Overlay:** Added `#pause-overlay` in `index.html`, styled it in `style.css`, and wired `pauseGameplay()` / `resumeGameplay()` in `js/main.js` without duplicate listeners.
+- **Campaign Persistence:** Added validated `localStorage` persistence (`fjordbound.campaign.v1`) in `js/campaign-manager.js` and updated `README.md`.
+
+---
+
+## 6. Manual Browser Testing Instructions
+
+1. Open the project folder in VS Code and launch `index.html` with **Live Server** (HTTP, not `file://`).
+2. Open **Browser DevTools → Console** and confirm zero errors on load.
+3. Verify **Main Menu** navigation: `PLAY`, `LEVEL SELECTION` (Level 1 unlocked, 2–5 locked), `HOW TO PLAY` (shows `Q`, `E`, `R`, `T`), `SETTINGS` (volume/toggles persist on reload), `CREDITS`.
+4. Start **Level 1** and test **Controls**: `WASD` / Arrows move without changing polarity; `Q`/`E`/`R`/`T` toggle NW/NE/SW/SE polarity; `1`–`4` activate poles; `0` deactivates all; `I` spawns ion; `B` spawns iceberg; `M`/`C`/`P` toggle debug overlays.
+5. Test **Pause System**: Press `Esc` to open `#pause-overlay` (verify timer, ions, and music pause); test **RESUME**, **RESTART LEVEL**, and **MAIN MENU**.
+6. Test **Persistence**: Complete Level 1, refresh the browser, and confirm Level 1 remains completed and Level 2 remains unlocked while Settings remain intact. Also test corrupting `localStorage["fjordbound.campaign.v1"]` in DevTools Application tab and refreshing to confirm safe fallback.
+7. Play through **Levels 1–5** (`Frozen Passage`, `Shifting Currents`, `Calving Frontier`, `Pressure Abyss`, `The Last Ice`) and verify victory, failure (`PRESSURE` and `TIMEOUT`), audio, 16:9 responsiveness, and campaign finale results.
+
+---
+
+## 7. Remaining Phase 24 Tasks
+
+- Execute the live browser QA checklist above and record actual `PASS`/`FAIL` results.
+- Decide and fix the `pressure-limit` objective breach UX in `js/missions.js` / `js/mission-hud.js`.
+- Tune difficulty and pacing across Levels 1–5 in `js/config.js` based on live playtesting.
+- Keep **Phase 25** paused until Phase 24 is signed off.
